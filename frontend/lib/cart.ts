@@ -6,7 +6,7 @@ export interface CartItem {
   product_id: number;
   product_name: string;
   price: number;
-  image_data: string | null;
+  image_url: string | null;
   quantity: number;
   size: string;
 }
@@ -17,7 +17,12 @@ export function getCart(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(CART_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const items = raw ? (JSON.parse(raw) as (CartItem & { image_data?: string | null })[]) : [];
+    // Carts saved before image_url existed kept the whole image inline.
+    return items.map(({ image_data, ...i }) => ({
+      ...i,
+      image_url: i.image_url ?? (image_data && !image_data.startsWith("data:") ? image_data : null),
+    }));
   } catch {
     return [];
   }
@@ -76,4 +81,11 @@ export function getCartTotal(cart: CartItem[]): number {
 
 export function getCartCount(cart: CartItem[]): number {
   return cart.reduce((sum, i) => sum + i.quantity, 0);
+}
+
+export const FREE_SHIPPING_FROM = 500000;
+export const SHIPPING_FEE = 30000;
+
+export function getShippingFee(subtotal: number): number {
+  return subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
 }

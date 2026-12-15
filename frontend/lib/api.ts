@@ -17,22 +17,25 @@ export interface Product {
   description: string | null;
   price: number;
   original_price: number | null;
-  image_data: string | null;
+  image_url: string | null;
   category_id: number | null;
-  category_name?: string;
+  category_name: string | null;
+  category_slug: string | null;
   stock: number;
-  sizes: string; // JSON string
-  is_featured: number;
+  sizes: string[];
+  is_featured: boolean;
   created_at: string;
 }
 
+/** Body for creating (all required fields) or patching (any subset) a product. */
 export interface ProductInput {
-  name: string;
-  description?: string;
-  price: number;
-  original_price?: number;
-  image_data?: string;
-  category_id?: number;
+  name?: string;
+  description?: string | null;
+  price?: number;
+  original_price?: number | null;
+  /** http(s) URL or data:image URL. Leave out to keep the current image. */
+  image_data?: string | null;
+  category_id?: number | null;
   stock?: number;
   sizes?: string[];
   is_featured?: boolean;
@@ -71,16 +74,39 @@ export interface ApiResponse<T> {
   limit?: number;
 }
 
-async function apiFetch<T>(
-  path: string,
-  options?: RequestInit
-): Promise<ApiResponse<T>> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-  const data = await res.json();
-  return data;
+const ADMIN_TOKEN_KEY = "luxe_admin_token";
+
+export const adminToken = {
+  get: () => (typeof window === "undefined" ? null : sessionStorage.getItem(ADMIN_TOKEN_KEY)),
+  set: (t: string) => sessionStorage.setItem(ADMIN_TOKEN_KEY, t),
+  clear: () => sessionStorage.removeItem(ADMIN_TOKEN_KEY),
+};
+
+export interface ApiResult<T> extends ApiResponse<T> {
+  /** HTTP status; 0 when the request never reached the server. */
+  status: number;
+}
+
+async function apiFetch<T>(path: string, options: RequestInit & { admin?: boolean } = {}): Promise<ApiResult<T>> {
+  const { admin, ...init } = options;
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (init.body) headers["Content-Type"] = "application/json";
+  const token = admin ? adminToken.get() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch {
+    return { success: false, status: 0, error: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." };
+  }
+  if (res.status === 204) return { success: true, status: 204 };
+  try {
+    const data = (await res.json()) as ApiResponse<T>;
+    return { ...data, status: res.status };
+  } catch {
+    return { success: false, status: res.status, error: `Máy chủ trả về lỗi ${res.status}` };
+  }
 }
 
 // ---- Products ----
@@ -103,17 +129,11 @@ export const productsApi = {
   },
   get: (id: number) => apiFetch<Product>(`/api/products/${id}`),
   create: (data: ProductInput) =>
-    apiFetch<Product>("/api/products", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    apiFetch<Product>("/api/products", { method: "POST", body: JSON.stringify(data), admin: true }),
   update: (id: number, data: ProductInput) =>
-    apiFetch<Product>(`/api/products/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(data),
-    }),
+    apiFetch<Product>(`/api/products/${id}`, { method: "PATCH", body: JSON.stringify(data), admin: true }),
   delete: (id: number) =>
-    apiFetch<null>(`/api/products/${id}`, { method: "DELETE" }),
+    apiFetch<null>(`/api/products/${id}`, { method: "DELETE", admin: true }),
 };
 
 // ---- Categories ----
@@ -122,9 +142,16 @@ export const categoriesApi = {
 };
 
 // ---- Orders ----
+export interface PlacedOrder extends Order {
+  items: OrderItem[];
+  subtotal: number;
+  shipping_fee: number;
+}
+
 export const ordersApi = {
-  list: () => apiFetch<Order[]>("/api/orders"),
-  get: (id: number) => apiFetch<Order>(`/api/orders/${id}`),
+  list: () => apiFetch<Order[]>("/api/orders", { admin: true }),
+  get: (id: number) => apiFetch<Order>(`/api/orders/${id}`, { admin: true }),
+  /** Prices and the total are decided by the server from current product data. */
   create: (data: {
     customer_name: string;
     email: string;
@@ -132,23 +159,10 @@ export const ordersApi = {
     address: string;
     city: string;
     note?: string;
-    items: {
-      product_id: number;
-      product_name: string;
-      quantity: number;
-      price: number;
-      size?: string;
-    }[];
-  }) =>
-    apiFetch<Order>("/api/orders", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    items: { product_id: number; quantity: number; size: string }[];
+  }) => apiFetch<PlacedOrder>("/api/orders", { method: "POST", body: JSON.stringify(data) }),
   updateStatus: (id: number, status: string) =>
-    apiFetch<Order>(`/api/orders/${id}/status`, {
-      method: "PUT",
-      body: JSON.stringify({ status }),
-    }),
+    apiFetch<Order>(`/api/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }), admin: true }),
 };
 
 // ---- Utilities ----
@@ -157,14 +171,6 @@ export function formatPrice(price: number): string {
     style: "currency",
     currency: "VND",
   }).format(price);
-}
-
-export function parseSizes(sizesStr: string): string[] {
-  try {
-    return JSON.parse(sizesStr);
-  } catch {
-    return [];
-  }
 }
 
 export function getDiscount(price: number, originalPrice: number | null): number {

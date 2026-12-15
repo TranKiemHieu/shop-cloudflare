@@ -105,17 +105,37 @@ npx wrangler pages deploy out
 
 ## 🔌 API Endpoints
 
-| Method | Endpoint | Mô tả |
-|--------|----------|-------|
-| GET | `/api/products` | Lấy danh sách (filter, search, paginate) |
-| GET | `/api/products/:id` | Chi tiết sản phẩm |
-| POST | `/api/products` | Tạo sản phẩm mới |
-| PUT | `/api/products/:id` | Cập nhật sản phẩm |
-| DELETE | `/api/products/:id` | Xóa sản phẩm |
-| GET | `/api/categories` | Danh sách categories |
-| POST | `/api/orders` | Tạo đơn hàng |
-| GET | `/api/orders` | Danh sách đơn hàng |
-| PUT | `/api/orders/:id/status` | Cập nhật trạng thái |
+🔒 = cần header `Authorization: Bearer <ADMIN_TOKEN>`.
+
+| Method | Endpoint | Mô tả | Mã trả về |
+|--------|----------|-------|-----------|
+| GET | `/api/products?category=&featured=&search=&page=&limit=` | Danh sách (limit 1–100) | 200, 400 |
+| GET | `/api/products/:id` | Chi tiết sản phẩm | 200, 404 |
+| GET | `/api/products/:id/image` | Ảnh đã upload (binary) | 200, 302, 404 |
+| POST | `/api/products` 🔒 | Tạo sản phẩm | 201 + `Location`, 422 |
+| PATCH | `/api/products/:id` 🔒 | Sửa một phần (chỉ field gửi lên) | 200, 404, 422 |
+| DELETE | `/api/products/:id` 🔒 | Xóa (bị chặn nếu đã có đơn) | 204, 404, 409 |
+| GET | `/api/categories` | Danh mục + số sản phẩm | 200 |
+| GET | `/api/categories/:slug` | Một danh mục | 200, 404 |
+| POST | `/api/orders` | Đặt hàng: giá, tổng tiền, phí ship do server tính | 201, 409 (hết hàng), 422 |
+| GET | `/api/orders?status=` 🔒 | Danh sách đơn | 200 |
+| GET | `/api/orders/:id` 🔒 | Chi tiết đơn + sản phẩm | 200, 404 |
+| PATCH | `/api/orders/:id` 🔒 | Đổi `status`; hủy đơn thì trả hàng về tồn kho | 200, 404, 422 |
+
+Product trả về: `sizes` là mảng, `is_featured` là boolean, ảnh ở `image_url`.
+Khi tạo/sửa, gửi ảnh qua `image_data` (URL http(s) hoặc `data:image/...`).
+
+### Mã quản lý (ADMIN_TOKEN)
+
+```bash
+# Local: tạo backend/.dev.vars (đã nằm trong .gitignore)
+echo "ADMIN_TOKEN=<chuỗi-ngẫu-nhiên-dài>" > backend/.dev.vars
+
+# Deploy:
+cd backend && npx wrangler secret put ADMIN_TOKEN
+```
+
+Không có ADMIN_TOKEN thì mọi API quản lý trả 503 và trang `/admin` bị khóa.
 
 ## 🎨 Tech Stack
 
