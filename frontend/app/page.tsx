@@ -1,394 +1,237 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { productsApi, categoriesApi, Product, Category, formatPrice } from "@/lib/api";
-import ProductCard from "@/components/ProductCard";
 import Link from "next/link";
+import { productsApi, categoriesApi, Product, Category, formatPrice } from "@/lib/api";
+import { CATEGORY_LINKS } from "@/lib/categories";
+import ProductCard from "@/components/ProductCard";
+import ProductGridSkeleton from "@/components/ProductGridSkeleton";
+import PriceTag from "@/components/PriceTag";
 
 export default function HomePage() {
   const [featured, setFeatured] = useState<Product[]>([]);
+  const [latest, setLatest] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      productsApi.list({ featured: true, limit: 8 }),
+      productsApi.list({ featured: true, limit: 10 }),
+      productsApi.list({ limit: 8 }),
       categoriesApi.list(),
-    ]).then(([featuredRes, categoriesRes]) => {
-      setFeatured(featuredRes.data ?? []);
-      setCategories(categoriesRes.data ?? []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    ])
+      .then(([f, l, c]) => {
+        setFeatured(f.data ?? []);
+        setLatest(l.data ?? []);
+        setCategories(c.data ?? []);
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
   }, []);
+
+  const pool = [...featured, ...latest];
+  const minPrice = pool.length ? Math.min(...pool.map((p) => p.price)) : null;
 
   return (
     <>
       <style>{`
-        .hero {
+        .hero { padding-top: 56px; overflow: hidden; }
+        .hero-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+        .hero h1 { font-size: var(--fs-hero); }
+        .hero-side { display: flex; flex-direction: column; gap: 24px; padding-bottom: 12px; }
+        .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        .rail-wrap { margin-top: 56px; }
+        .rail-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 4px; }
+        .rail-head h2 { font-size: var(--fs-md); font-variation-settings: "wdth" 100; font-weight: 700; }
+        .rail {
+          overflow-x: auto;
+          scrollbar-width: thin;
+          padding-bottom: 24px;
+        }
+        .rail-track {
           position: relative;
-          min-height: calc(100vh - 72px);
           display: flex;
-          align-items: center;
-          overflow: hidden;
-          background: var(--bg-primary);
+          gap: 28px;
+          width: max-content;
+          padding: 34px 32px 0 max(32px, calc((100vw - 1280px) / 2 + 32px));
+          min-width: 100%;
         }
-        .hero-bg {
+        .rail-track::before { /* the clothes rail */
+          content: "";
           position: absolute;
-          inset: 0;
-          background:
-            radial-gradient(ellipse at 70% 50%, rgba(201,169,110,0.08) 0%, transparent 60%),
-            radial-gradient(ellipse at 30% 80%, rgba(100,60,180,0.05) 0%, transparent 50%);
+          left: 0; right: 0; top: 10px;
+          height: 5px;
+          border-radius: 3px;
+          background: linear-gradient(var(--line-strong), var(--ink-soft));
         }
-        .hero-grid {
-          position: absolute;
-          inset: 0;
-          background-image:
-            linear-gradient(var(--border) 1px, transparent 1px),
-            linear-gradient(90deg, var(--border) 1px, transparent 1px);
-          background-size: 60px 60px;
-          opacity: 0.3;
-        }
-        .hero-content {
+        .hang {
           position: relative;
-          z-index: 2;
-          max-width: 1280px;
-          margin: 0 auto;
-          padding: 0 24px;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 80px;
-          align-items: center;
-          width: 100%;
+          width: 210px;
+          transform-origin: 50% -24px;
+          animation: settle 1.1s var(--ease) backwards;
         }
-        .hero-text { animation: fadeIn 0.8s ease; }
-        .hero-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 4px;
-          text-transform: uppercase;
-          color: var(--gold);
-          margin-bottom: 24px;
-        }
-        .hero-label::before {
-          content: '';
-          display: block;
-          width: 32px; height: 1px;
-          background: var(--gold);
-        }
-        .hero-title {
-          font-size: clamp(40px, 5vw, 70px);
-          font-family: 'Playfair Display', serif;
-          font-weight: 700;
-          line-height: 1.1;
-          margin-bottom: 24px;
-        }
-        .hero-title em { font-style: italic; color: var(--gold); }
-        .hero-desc {
-          font-size: 16px;
-          color: var(--text-secondary);
-          line-height: 1.8;
-          margin-bottom: 40px;
-          max-width: 480px;
-        }
-        .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; }
-        .hero-stats {
-          display: flex;
-          gap: 40px;
-          margin-top: 60px;
-          padding-top: 40px;
-          border-top: 1px solid var(--border);
-        }
-        .stat-number {
-          font-family: 'Playfair Display', serif;
-          font-size: 28px;
-          font-weight: 700;
-          color: var(--gold);
-        }
-        .stat-label { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; }
-        .hero-image { position: relative; animation: fadeIn 1s ease 0.2s both; }
-        .hero-image-main {
-          border-radius: var(--radius-lg);
-          overflow: hidden;
-          aspect-ratio: 3/4;
-          border: 1px solid var(--border);
-          background: var(--bg-card);
-        }
-        .hero-image-main img { width: 100%; height: 100%; object-fit: cover; }
-        .hero-float-card {
+        .hang::before { /* hook */
+          z-index: 1;
+          content: "";
           position: absolute;
-          bottom: -20px;
-          left: -30px;
-          background: var(--bg-glass);
-          backdrop-filter: blur(12px);
-          border: 1px solid var(--border-hover);
-          border-radius: var(--radius-md);
-          padding: 16px 20px;
-          min-width: 200px;
-          animation: float 4s ease-in-out infinite;
+          left: 50%; top: -28px;
+          width: 14px; height: 18px;
+          margin-left: -7px;
+          border: 2.5px solid var(--ink-soft);
+          border-bottom: 0;
+          border-radius: 8px 8px 0 0;
         }
-        .hero-float-card2 {
+        .hang::after { /* shoulders of the hanger */
+          content: "";
           position: absolute;
-          top: 40px;
-          right: -20px;
-          background: var(--bg-glass);
-          backdrop-filter: blur(12px);
-          border: 1px solid var(--border-hover);
-          border-radius: var(--radius-md);
-          padding: 14px 18px;
-          animation: float 4s ease-in-out infinite 2s;
+          left: 14%; right: 14%; top: -10px;
+          height: 10px;
+          border: 2.5px solid var(--ink-soft);
+          border-bottom: 0;
+          clip-path: polygon(50% 0, 100% 100%, 0 100%);
         }
-        @keyframes float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-10px); }
+        .hang-img { aspect-ratio: 3 / 4; background: var(--img-bg); border-radius: var(--r-sm); overflow: hidden; }
+        .hang-img img { width: 100%; height: 100%; object-fit: cover; }
+        .hang-name { margin: 10px 0 8px; font-weight: 650; font-size: var(--fs-sm); line-height: 1.35; }
+        .hang:hover .hang-name { text-decoration: underline; text-underline-offset: 3px; }
+        @keyframes settle {
+          0% { transform: rotate(-5deg); }
+          55% { transform: rotate(2deg); }
+          80% { transform: rotate(-0.8deg); }
+          100% { transform: rotate(0); }
         }
-        .float-label { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; }
-        .float-value { font-size: 15px; font-weight: 700; color: var(--gold); margin-top: 4px; }
-        .categories-section {
-          padding: 80px 0;
-          background: var(--bg-secondary);
-          border-top: 1px solid var(--border);
-          border-bottom: 1px solid var(--border);
+
+        .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1.5px solid var(--indigo); margin-top: 32px; }
+        .facts div { padding: 20px 24px; }
+        .facts div + div { border-left: 1px solid var(--line); }
+        .facts strong { display: block; font-size: var(--fs-md); font-variation-settings: "wdth" 80; }
+        .facts span { color: var(--ink-soft); font-size: var(--fs-sm); }
+
+        .section { padding-top: 96px; }
+        .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+
+        .cats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.5px solid var(--indigo); }
+        .cat { padding: 24px 24px 28px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+        .cat + .cat { padding-left: 24px; border-left: 1px solid var(--line); }
+        .cat-word { font-size: clamp(2.2rem, 4.4vw, 3.4rem); font-weight: 850; font-variation-settings: "wdth" 62; line-height: 1; transition: color 0.15s; }
+        .cat:hover .cat-word { color: var(--tape-deep); }
+        .cat-count { color: var(--ink-soft); font-size: var(--fs-sm); }
+
+        @media (max-width: 960px) {
+          .hero-top { grid-template-columns: 1fr; gap: 24px; }
+          .cats { grid-template-columns: 1fr 1fr; }
+          .cat:nth-child(3) { padding-left: 0; border-left: 0; }
         }
-        .cat-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
-          margin-top: 40px;
-        }
-        .cat-card {
-          background: var(--bg-card);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-md);
-          padding: 32px 24px;
-          text-align: center;
-          transition: var(--transition);
-          cursor: pointer;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 12px;
-        }
-        .cat-card:hover {
-          border-color: var(--gold);
-          background: var(--gold-glow);
-          transform: translateY(-4px);
-          box-shadow: var(--shadow-gold);
-        }
-        .cat-icon {
-          width: 56px; height: 56px;
-          background: var(--gold-glow);
-          border: 1px solid rgba(201,169,110,0.3);
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 22px;
-        }
-        .cat-name { font-size: 15px; font-weight: 600; color: var(--text-primary); }
-        .cat-count { font-size: 12px; color: var(--text-muted); }
-        .featured-section { padding: 80px 0; }
-        .section-top {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          margin-bottom: 48px;
-        }
-        .view-all-link {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          font-weight: 600;
-          color: var(--gold);
-          letter-spacing: 0.5px;
-          transition: gap 0.2s;
-        }
-        .view-all-link:hover { gap: 10px; }
-        .promo-banner {
-          background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-          border: 1px solid rgba(201,169,110,0.2);
-          border-radius: var(--radius-lg);
-          padding: 60px 48px;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 40px;
-          align-items: center;
-          position: relative;
-          overflow: hidden;
-          margin: 40px 0 80px;
-        }
-        .promo-banner::before {
-          content: '';
-          position: absolute;
-          top: -60px; right: -60px;
-          width: 300px; height: 300px;
-          background: radial-gradient(circle, rgba(201,169,110,0.15) 0%, transparent 70%);
-        }
-        .promo-content { position: relative; z-index: 1; }
-        .promo-badge {
-          display: inline-block;
-          background: var(--gold);
-          color: var(--bg-primary);
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 3px;
-          text-transform: uppercase;
-          padding: 5px 14px;
-          border-radius: 4px;
-          margin-bottom: 20px;
-        }
-        .promo-title { font-size: clamp(28px, 3vw, 40px); font-family: 'Playfair Display', serif; margin-bottom: 16px; }
-        .promo-desc { color: var(--text-secondary); font-size: 15px; margin-bottom: 28px; }
-        .promo-image { text-align: center; font-size: 120px; animation: float 3s ease-in-out infinite; z-index: 1; }
-        @media (max-width: 900px) {
-          .hero-content { grid-template-columns: 1fr; }
-          .hero-image { display: none; }
-          .cat-grid { grid-template-columns: repeat(2, 1fr); }
-          .promo-banner { grid-template-columns: 1fr; }
-          .promo-image { display: none; }
-        }
-        @media (max-width: 640px) {
-          .hero-stats { gap: 24px; }
-          .section-top { flex-direction: column; align-items: flex-start; gap: 12px; }
+        @media (max-width: 720px) {
+          .hero { padding-top: 32px; }
+          .rail-wrap { margin-top: 36px; }
+          .rail-track { padding-inline: 18px; gap: 18px; }
+          .hang { width: 150px; }
+          .facts { grid-template-columns: 1fr; }
+          .facts div + div { border-left: 0; border-top: 1px solid var(--line); }
+          .facts div { padding: 14px 0; }
+          .section { padding-top: 64px; }
         }
       `}</style>
 
-      {/* HERO */}
-      <section className="hero">
-        <div className="hero-bg" />
-        <div className="hero-grid" />
-        <div className="hero-content">
-          <div className="hero-text">
-            <div className="hero-label">Bộ Sưu Tập 2025</div>
-            <h1 className="hero-title">
-              Thời Trang<br />
-              Định Nghĩa<br />
-              <em>Phong Cách</em>
-            </h1>
-            <p className="hero-desc">
-              Khám phá những thiết kế tinh tế, chất liệu cao cấp,
-              mang đến vẻ đẹp sang trọng và hiện đại cho mỗi ngày.
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="wrap hero-top">
+          <h1 id="hero-title" className="display">Hôm nay mặc gì?</h1>
+          <div className="hero-side">
+            <p className="lede">
+              Áo, quần, váy đầm may sẵn
+              {minPrice !== null && <> từ {formatPrice(minPrice)}</>}.
+              Giao tận nơi, kiểm tra hàng rồi mới trả tiền.
             </p>
-            <div className="hero-cta">
-              <Link href="/products" className="btn btn-primary btn-lg">
-                Khám Phá Ngay
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-              </Link>
-              <Link href="/products?featured=true" className="btn btn-secondary btn-lg">
-                Sản Phẩm Nổi Bật
-              </Link>
-            </div>
-            <div className="hero-stats">
-              <div><div className="stat-number">500+</div><div className="stat-label">Sản Phẩm</div></div>
-              <div><div className="stat-number">10K+</div><div className="stat-label">Khách Hàng</div></div>
-              <div><div className="stat-number">99%</div><div className="stat-label">Hài Lòng</div></div>
+            <div className="hero-ctas">
+              <Link href="/products" className="btn btn-primary">Xem tất cả sản phẩm</Link>
+              <Link href="/products?category=vay-dam" className="btn btn-outline">Váy &amp; Đầm</Link>
             </div>
           </div>
-          <div className="hero-image">
-            <div className="hero-image-main">
-              <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=700&q=80" alt="Fashion" />
-            </div>
-            <div className="hero-float-card">
-              <div className="float-label">⭐ Được Đánh Giá</div>
-              <div className="float-value">4.9 / 5.0</div>
-              <div style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "4px" }}>Từ 2,400+ đánh giá</div>
-            </div>
-            <div className="hero-float-card2">
-              <div className="float-label">🚚 Miễn Phí</div>
-              <div className="float-value">Giao Hàng</div>
-            </div>
+        </div>
+
+        <div className="rail-wrap">
+          <div className="wrap rail-head">
+            <h2>Được chọn nhiều</h2>
+            <span className="small muted">Kéo ngang để xem thêm</span>
+          </div>
+          <div className="rail" tabIndex={0} aria-label="Sản phẩm nổi bật">
+            <ul className="rail-track">
+              {loading
+                ? Array.from({ length: 6 }).map((_, i) => (
+                    <li key={i} className="hang" style={{ animation: "none" }}>
+                      <div className="skeleton" style={{ aspectRatio: "3 / 4" }} />
+                    </li>
+                  ))
+                : featured.map((p, i) => (
+                    <li key={p.id} className="hang" style={{ animationDelay: `${i * 70}ms` }}>
+                      <Link href={`/products/detail?id=${p.id}`}>
+                        <div className="hang-img">
+                          {p.image_url ? <img src={p.image_url} alt="" /> : <div className="img-missing">Chưa có ảnh</div>}
+                        </div>
+                        <p className="hang-name">{p.name}</p>
+                      </Link>
+                      <PriceTag price={p.price} originalPrice={p.original_price} soldOut={p.stock === 0} />
+                    </li>
+                  ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="wrap">
+          <div className="facts">
+            <div><strong>Miễn phí giao hàng</strong><span>Cho đơn từ 500.000 ₫, còn lại 30.000 ₫</span></div>
+            <div><strong>Trả tiền khi nhận</strong><span>Mở hộp, kiểm tra rồi mới thanh toán</span></div>
+            <div><strong>Đổi trả 30 ngày</strong><span>Không vừa size thì đổi size khác</span></div>
           </div>
         </div>
       </section>
 
-      {/* CATEGORIES */}
-      <section className="categories-section">
-        <div className="container">
-          <div className="section-header">
-            <span className="section-label">Danh Mục</span>
-            <h2>Khám Phá Theo Loại</h2>
-            <p>Tìm kiếm phong cách phù hợp với bạn qua các danh mục đa dạng</p>
-          </div>
-          <div className="cat-grid">
-            {[
-              { slug: "ao", icon: "👔", name: "Áo" },
-              { slug: "quan", icon: "👖", name: "Quần" },
-              { slug: "vay-dam", icon: "👗", name: "Váy & Đầm" },
-              { slug: "phu-kien", icon: "👜", name: "Phụ Kiện" },
-            ].map((cat) => {
-              const found = categories.find((c) => c.slug === cat.slug);
-              return (
-                <Link key={cat.slug} href={`/products?category=${cat.slug}`} className="cat-card">
-                  <div className="cat-icon">{cat.icon}</div>
-                  <div className="cat-name">{cat.name}</div>
-                  <div className="cat-count">{found?.product_count ?? 0} sản phẩm</div>
-                </Link>
-              );
-            })}
-          </div>
+      {failed && (
+        <div className="wrap" style={{ marginTop: 32 }}>
+          <p className="notice notice-error" role="alert">
+            Không tải được sản phẩm. Kiểm tra kết nối mạng rồi tải lại trang.
+          </p>
+        </div>
+      )}
+
+      <section className="section wrap" aria-labelledby="cats-title">
+        <div className="section-head">
+          <h2 id="cats-title">Mua theo loại</h2>
+        </div>
+        <div className="cats">
+          {CATEGORY_LINKS.map((c) => {
+            const count = categories.find((x) => x.slug === c.slug)?.product_count;
+            return (
+              <Link key={c.slug} href={`/products?category=${c.slug}`} className="cat">
+                <span className="cat-word">{c.label}</span>
+                <span className="cat-count">{count === undefined ? " " : count === 0 ? "Sắp có hàng" : `${count} mẫu`}</span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
-      <section className="featured-section">
-        <div className="container">
-          <div className="section-top">
-            <div>
-              <span className="section-label">Nổi Bật</span>
-              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(28px, 4vw, 40px)" }}>
-                Sản Phẩm Được Yêu Thích
-              </h2>
-            </div>
-            <Link href="/products" className="view-all-link">
-              Xem Tất Cả
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="product-grid">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} style={{ borderRadius: 12, overflow: "hidden" }}>
-                  <div className="skeleton" style={{ aspectRatio: "3/4" }} />
-                  <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div className="skeleton" style={{ height: 12, width: "60%" }} />
-                    <div className="skeleton" style={{ height: 16 }} />
-                    <div className="skeleton" style={{ height: 14, width: "40%" }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : featured.length > 0 ? (
-            <div className="product-grid">
-              {featured.map((p) => <ProductCard key={p.id} product={p} />)}
-            </div>
-          ) : (
-            <div style={{ textAlign: "center", padding: "60px 0", color: "var(--text-muted)" }}>
-              <p>Chưa có sản phẩm nào. <Link href="/admin" style={{ color: "var(--gold)" }}>Thêm sản phẩm →</Link></p>
-            </div>
-          )}
-
-          {/* Promo Banner */}
-          <div className="promo-banner">
-            <div className="promo-content">
-              <div className="promo-badge">Ưu Đãi Đặc Biệt</div>
-              <h2 className="promo-title">Giảm 20% Đơn Hàng<br />Đầu Tiên Của Bạn</h2>
-              <p className="promo-desc">
-                Đăng ký nhận tin và nhận ngay voucher giảm giá 20% cho lần mua đầu tiên.
-                Áp dụng cho tất cả sản phẩm.
-              </p>
-              <Link href="/products" className="btn btn-primary">Mua Sắm Ngay →</Link>
-            </div>
-            <div className="promo-image">✨</div>
-          </div>
+      <section className="section wrap" aria-labelledby="latest-title" style={{ paddingBottom: 96 }}>
+        <div className="section-head">
+          <h2 id="latest-title">Đang bán</h2>
+          <Link href="/products" className="text-link">Xem tất cả</Link>
         </div>
+        {loading ? (
+          <ProductGridSkeleton count={4} />
+        ) : latest.length > 0 ? (
+          <div className="product-grid">
+            {latest.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        ) : (
+          <div className="empty">
+            <h2>Cửa hàng chưa có sản phẩm</h2>
+            <p>Thêm sản phẩm đầu tiên trong trang quản lý để nó xuất hiện ở đây.</p>
+            <Link href="/admin" className="btn btn-primary">Mở trang quản lý</Link>
+          </div>
+        )}
       </section>
     </>
   );

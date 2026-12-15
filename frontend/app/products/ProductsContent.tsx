@@ -4,260 +4,179 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { productsApi, categoriesApi, Product, Category } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
+import ProductGridSkeleton from "@/components/ProductGridSkeleton";
+import { CATEGORY_LINKS } from "@/lib/categories";
+
+const LIMIT = 12;
 
 export default function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const urlSearch = searchParams.get("search") ?? "";
+  const activeCategory = searchParams.get("category") ?? "";
+  const page = Math.max(1, parseInt(searchParams.get("page") ?? "1") || 1);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(searchParams.get("search") ?? "");
-  const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const activeCategory = searchParams.get("category") ?? "";
-  const page = parseInt(searchParams.get("page") ?? "1");
-  const LIMIT = 12;
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState(urlSearch);
+
+  // Keep the input in step when the navbar search changes the URL.
+  const [lastUrlSearch, setLastUrlSearch] = useState(urlSearch);
+  if (urlSearch !== lastUrlSearch) {
+    setLastUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
+
+  const pushParams = useCallback((update: (p: URLSearchParams) => void) => {
+    const params = new URLSearchParams(searchParams.toString());
+    update(params);
+    const qs = params.toString();
+    router.push(qs ? `/products?${qs}` : "/products");
+  }, [searchParams, router]);
+
+  // Debounce typing into the URL.
+  useEffect(() => {
+    if (search === urlSearch) return;
+    const t = setTimeout(() => {
+      pushParams((p) => {
+        if (search.trim()) p.set("search", search.trim()); else p.delete("search");
+        p.delete("page");
+      });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search, urlSearch, pushParams]);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 400);
-    return () => clearTimeout(t);
-  }, [search]);
-
-  const fetchProducts = useCallback(async () => {
+    let cancelled = false;
     setLoading(true);
-    try {
-      const res = await productsApi.list({
-        category: activeCategory || undefined,
-        search: debouncedSearch || undefined,
-        page,
-        limit: LIMIT,
-      });
-      setProducts(res.data ?? []);
-      setTotal(res.total ?? 0);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCategory, debouncedSearch, page]);
+    setFailed(false);
+    productsApi
+      .list({ category: activeCategory || undefined, search: urlSearch || undefined, page, limit: LIMIT })
+      .then((res) => {
+        if (cancelled) return;
+        setProducts(res.data ?? []);
+        setTotal(res.total ?? 0);
+      })
+      .catch(() => !cancelled && setFailed(true))
+      .finally(() => !cancelled && setLoading(false));
+    return () => { cancelled = true; };
+  }, [activeCategory, urlSearch, page]);
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
-  useEffect(() => { categoriesApi.list().then((r) => setCategories(r.data ?? [])); }, []);
+  useEffect(() => {
+    categoriesApi.list().then((r) => {
+      const order = (slug: string) => {
+        const i = CATEGORY_LINKS.findIndex((c) => c.slug === slug);
+        return i === -1 ? 99 : i;
+      };
+      setCategories([...(r.data ?? [])].sort((a, b) => order(a.slug) - order(b.slug)));
+    }).catch(() => {});
+  }, []);
 
-  const setCategory = (slug: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (slug) params.set("category", slug);
-    else params.delete("category");
-    params.delete("page");
-    router.push(`/products?${params.toString()}`);
+  const setCategory = (slug: string) =>
+    pushParams((p) => {
+      if (slug) p.set("category", slug); else p.delete("category");
+      p.delete("page");
+    });
+
+  const goToPage = (n: number) => {
+    pushParams((p) => { if (n > 1) p.set("page", String(n)); else p.delete("page"); });
+    window.scrollTo({ top: 0 });
   };
 
   const totalPages = Math.ceil(total / LIMIT);
+  const categoryName = categories.find((c) => c.slug === activeCategory)?.name;
+  const title = categoryName ?? (activeCategory ? "Sản phẩm" : "Tất cả sản phẩm");
 
   return (
     <>
       <style>{`
-        .products-page { padding-bottom: 80px; }
-        .products-hero {
-          padding: 60px 0 40px;
-          background: var(--bg-secondary);
-          border-bottom: 1px solid var(--border);
-          text-align: center;
-          position: relative;
-        }
-        .products-hero::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse at 50% 0%, rgba(201,169,110,0.07) 0%, transparent 70%);
-          pointer-events: none;
-        }
-        .filter-bar {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          padding: 24px 0;
-          flex-wrap: wrap;
-        }
-        .search-wrap {
-          position: relative;
-          flex: 1;
-          min-width: 240px;
-          max-width: 380px;
-        }
-        .search-input {
-          background: var(--bg-card);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-sm);
-          padding: 11px 14px 11px 42px;
-          font-size: 14px;
-          color: var(--text-primary);
-          width: 100%;
-          outline: none;
-          transition: var(--transition-fast);
-        }
-        .search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-glow); }
-        .search-input::placeholder { color: var(--text-muted); }
-        .search-icon {
-          position: absolute;
-          left: 14px; top: 50%;
-          transform: translateY(-50%);
-          color: var(--text-muted);
-          pointer-events: none;
-        }
-        .cat-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .cat-filter-btn {
-          padding: 8px 18px;
-          border-radius: 100px;
-          font-size: 13px;
-          font-weight: 500;
-          border: 1px solid var(--border);
-          background: transparent;
-          color: var(--text-secondary);
-          cursor: pointer;
-          transition: var(--transition-fast);
-          white-space: nowrap;
-        }
-        .cat-filter-btn:hover { border-color: var(--gold); color: var(--gold); }
-        .cat-filter-btn.active {
-          background: var(--gold);
-          color: var(--bg-primary);
-          border-color: var(--gold);
-          font-weight: 600;
-        }
-        .results-meta { font-size: 13px; color: var(--text-muted); margin: 0 0 24px; }
-        .results-meta span { color: var(--gold); font-weight: 600; }
-        .skeleton-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-          gap: 24px;
-        }
-        .pagination {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          margin-top: 48px;
-        }
-        .page-btn {
-          width: 40px; height: 40px;
-          display: flex; align-items: center; justify-content: center;
-          border-radius: var(--radius-sm);
-          border: 1px solid var(--border);
-          background: var(--bg-card);
-          color: var(--text-secondary);
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: var(--transition-fast);
-        }
-        .page-btn:hover { border-color: var(--gold); color: var(--gold); }
-        .page-btn.active { background: var(--gold); color: var(--bg-primary); border-color: var(--gold); font-weight: 700; }
-        .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .empty-state { text-align: center; padding: 80px 0; color: var(--text-muted); }
-        .empty-state h3 { font-size: 20px; color: var(--text-secondary); margin-bottom: 8px; }
+        .filters { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-block: 1.5px solid var(--indigo); padding-block: 12px; margin-bottom: 20px; }
+        .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+        .seg button { min-height: 40px; padding: 0 14px; border-radius: var(--r-sm); font-weight: 600; }
+        .seg button:hover { background: rgba(31,43,92,0.06); }
+        .seg button[aria-pressed="true"] { background: var(--indigo); color: #fff; }
+        .filters .search { position: relative; width: min(320px, 100%); }
+        .filters .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+        .filters .search .input { min-height: 40px; padding-left: 40px; }
+        .result-meta { color: var(--ink-soft); font-size: var(--fs-sm); margin-bottom: 28px; }
+        .pager { display: flex; gap: 6px; justify-content: center; margin-top: 64px; flex-wrap: wrap; }
+        .pager button { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); font-weight: 650; border: 1.5px solid var(--line-strong); }
+        .pager button:hover:not(:disabled) { border-color: var(--indigo); }
+        .pager button[aria-current="page"] { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+        .pager button:disabled { opacity: 0.35; cursor: not-allowed; }
       `}</style>
 
-      <div className="products-page">
-        <div className="products-hero">
-          <div className="container">
-            <span className="section-label">Cửa Hàng</span>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 5vw, 52px)", marginBottom: "12px", position: "relative" }}>
-              Tất Cả Sản Phẩm
-            </h1>
-            <p style={{ color: "var(--text-secondary)", position: "relative" }}>
-              Khám phá bộ sưu tập thời trang đa dạng, phong phú
-            </p>
-          </div>
+      <div className="page wrap">
+        <div className="page-head">
+          <h1>{title}</h1>
         </div>
 
-        <div className="container">
-          <div className="filter-bar">
-            <div className="search-wrap">
-              <span className="search-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-                </svg>
-              </span>
-              <input
-                className="search-input"
-                type="text"
-                placeholder="Tìm kiếm sản phẩm..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="cat-filters">
-              <button className={`cat-filter-btn${!activeCategory ? " active" : ""}`} onClick={() => setCategory("")}>
-                Tất Cả
+        <div className="filters">
+          <div className="seg" role="group" aria-label="Lọc theo danh mục">
+            <button aria-pressed={!activeCategory} onClick={() => setCategory("")}>Tất cả</button>
+            {categories.map((c) => (
+              <button key={c.slug} aria-pressed={activeCategory === c.slug} onClick={() => setCategory(c.slug)}>
+                {c.name}
               </button>
-              {categories.map((c) => (
-                <button
-                  key={c.slug}
-                  className={`cat-filter-btn${activeCategory === c.slug ? " active" : ""}`}
-                  onClick={() => setCategory(c.slug)}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
-
-          <p className="results-meta">
-            Hiển thị <span>{products.length}</span> / <span>{total}</span> sản phẩm
-            {activeCategory && <> trong danh mục <span>{categories.find((c) => c.slug === activeCategory)?.name}</span></>}
-          </p>
-
-          {loading ? (
-            <div className="skeleton-grid">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} style={{ borderRadius: "12px", overflow: "hidden" }}>
-                  <div className="skeleton" style={{ aspectRatio: "3/4" }} />
-                  <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div className="skeleton" style={{ height: 12, width: "60%" }} />
-                    <div className="skeleton" style={{ height: 16 }} />
-                    <div className="skeleton" style={{ height: 14, width: "40%" }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : products.length > 0 ? (
-            <div className="product-grid fade-in">
-              {products.map((p) => <ProductCard key={p.id} product={p} />)}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" style={{ margin: "0 auto 20px", opacity: 0.3 }}>
-                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-              </svg>
-              <h3>Không tìm thấy sản phẩm</h3>
-              <p>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
-            </div>
-          )}
-
-          {totalPages > 1 && (
-            <div className="pagination">
-              <button className="page-btn" disabled={page <= 1} onClick={() => {
-                const p = new URLSearchParams(searchParams.toString());
-                p.set("page", String(page - 1));
-                router.push(`/products?${p.toString()}`);
-              }}>←</button>
-              {Array.from({ length: Math.min(totalPages, 7) }).map((_, i) => {
-                const p = i + 1;
-                return (
-                  <button key={p} className={`page-btn${page === p ? " active" : ""}`} onClick={() => {
-                    const params = new URLSearchParams(searchParams.toString());
-                    params.set("page", String(p));
-                    router.push(`/products?${params.toString()}`);
-                  }}>{p}</button>
-                );
-              })}
-              <button className="page-btn" disabled={page >= totalPages} onClick={() => {
-                const p = new URLSearchParams(searchParams.toString());
-                p.set("page", String(page + 1));
-                router.push(`/products?${p.toString()}`);
-              }}>→</button>
-            </div>
-          )}
+          <div className="search" role="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+            </svg>
+            <label htmlFor="q" className="sr-only">Tìm trong danh sách</label>
+            <input
+              id="q"
+              className="input"
+              type="search"
+              placeholder="Tìm theo tên sản phẩm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
+
+        <p className="result-meta" aria-live="polite">
+          {loading ? "Đang tải…" : `${total} sản phẩm${urlSearch ? ` khớp với “${urlSearch}”` : ""}`}
+        </p>
+
+        {failed ? (
+          <p className="notice notice-error" role="alert">
+            Không tải được sản phẩm. Kiểm tra kết nối mạng rồi tải lại trang.
+          </p>
+        ) : loading ? (
+          <ProductGridSkeleton />
+        ) : products.length > 0 ? (
+          <div className="product-grid">
+            {products.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        ) : (
+          <div className="empty">
+            <h2>Không có sản phẩm nào khớp</h2>
+            <p>Thử bỏ bớt từ khóa hoặc chọn danh mục khác.</p>
+            <button
+              className="btn btn-outline"
+              onClick={() => { setSearch(""); router.push("/products"); }}
+            >
+              Xóa bộ lọc
+            </button>
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav className="pager" aria-label="Phân trang">
+            <button disabled={page <= 1} onClick={() => goToPage(page - 1)}>Trang trước</button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+              <button key={n} aria-current={page === n ? "page" : undefined} onClick={() => goToPage(n)}>
+                {n}
+              </button>
+            ))}
+            <button disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>Trang sau</button>
+          </nav>
+        )}
       </div>
     </>
   );
