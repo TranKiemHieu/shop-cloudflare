@@ -31,7 +31,7 @@ export default function CartPage() {
   return (
     <>
       <style>{`
-        .cart-page { padding: 40px 0 80px; min-height: 60vh; }
+        .cart-page { padding: 0 0 80px; min-height: 60vh; }
         .cart-grid {
           display: grid;
           grid-template-columns: 1fr 360px;
@@ -52,7 +52,7 @@ export default function CartPage() {
           justify-content: space-between;
         }
         .cart-header h2 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-display);
           font-size: 20px;
         }
         .cart-item {
@@ -91,8 +91,7 @@ export default function CartPage() {
         .cart-item-meta span {
           background: var(--bg-secondary);
           padding: 2px 8px;
-          border-radius: 4px;
-          border: 1px solid var(--border);
+          border-radius: 999px;
         }
         .cart-item-bottom {
           display: flex;
@@ -101,12 +100,12 @@ export default function CartPage() {
           gap: 12px;
           margin-top: 4px;
         }
-        .cart-item-price { font-size: 16px; font-weight: 700; color: var(--gold); }
+        .cart-item-price { font-size: 16px; font-weight: 700; color: var(--text-primary); }
         .cart-qty {
           display: flex;
           align-items: center;
           border: 1px solid var(--border);
-          border-radius: 6px;
+          border-radius: 999px;
           overflow: hidden;
         }
         .cart-qty-btn {
@@ -119,7 +118,7 @@ export default function CartPage() {
           font-size: 16px;
           transition: var(--transition-fast);
         }
-        .cart-qty-btn:hover { background: var(--bg-card-hover); color: var(--gold); }
+        .cart-qty-btn:hover { background: var(--border); color: var(--text-primary); }
         .cart-qty-val {
           width: 40px; height: 32px;
           display: flex; align-items: center; justify-content: center;
@@ -131,14 +130,14 @@ export default function CartPage() {
         .remove-btn {
           width: 32px; height: 32px;
           display: flex; align-items: center; justify-content: center;
-          background: rgba(248,113,113,0.1);
-          border: 1px solid rgba(248,113,113,0.2);
-          border-radius: 6px;
+          background: transparent;
+          border: 1px solid var(--border);
+          border-radius: 999px;
           color: var(--error);
           cursor: pointer;
           transition: var(--transition-fast);
         }
-        .remove-btn:hover { background: rgba(248,113,113,0.2); }
+        .remove-btn:hover { background: #fdecee; border-color: #f5c6cb; }
         /* Summary */
         .cart-summary {
           background: var(--bg-card);
@@ -152,7 +151,7 @@ export default function CartPage() {
           gap: 16px;
         }
         .cart-summary h3 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-display);
           font-size: 18px;
           padding-bottom: 16px;
           border-bottom: 1px solid var(--border);
@@ -170,13 +169,13 @@ export default function CartPage() {
           font-size: 18px;
           font-weight: 700;
         }
-        .summary-row.total span:last-child { color: var(--gold); }
+        .summary-row.total span:last-child { color: var(--text-primary); }
         .free-shipping-note {
           font-size: 12px;
           color: var(--success);
-          background: rgba(74,222,128,0.08);
-          border: 1px solid rgba(74,222,128,0.2);
-          border-radius: 6px;
+          background: #e1f4e9;
+          border: 1px solid #c3e6d1;
+          border-radius: var(--radius-sm);
           padding: 8px 12px;
           text-align: center;
         }
@@ -207,12 +206,14 @@ export default function CartPage() {
 
       <div className="cart-page">
         <div className="container">
-          <div className="page-hero" style={{ textAlign: "left", paddingTop: "0", marginBottom: "32px" }}>
-            <span className="section-label">Mua Sắm</span>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(28px, 4vw, 40px)" }}>
-              Giỏ Hàng
-            </h1>
-          </div>
+          <header className="page-head">
+            <h1>Giỏ hàng</h1>
+            {cart.length > 0 && (
+              <div className="page-head-aside">
+                <Link href="/products">Tiếp tục mua sắm</Link>
+              </div>
+            )}
+          </header>
 
           {cart.length === 0 ? (
             <div className="empty-cart">
@@ -222,10 +223,10 @@ export default function CartPage() {
                   <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
                 </svg>
               </div>
-              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "24px" }}>Giỏ hàng trống</h2>
-              <p style={{ color: "var(--text-muted)" }}>Hãy khám phá các sản phẩm tuyệt vời của chúng tôi</p>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "24px" }}>Giỏ hàng trống</h2>
+              <p style={{ color: "var(--text-secondary)" }}>Sản phẩm bạn thêm sẽ hiện ở đây.</p>
               <Link href="/products" className="btn btn-primary">
-                Mua Sắm Ngay →
+                Xem sản phẩm
               </Link>
             </div>
           ) : (
@@ -233,10 +234,7 @@ export default function CartPage() {
               {/* Cart Items */}
               <div className="cart-items-box">
                 <div className="cart-header">
-                  <h2>Sản Phẩm ({getCartCount(cart)})</h2>
-                  <Link href="/products" style={{ fontSize: "13px", color: "var(--gold)" }}>
-                    ← Tiếp Tục Mua Sắm
-                  </Link>
+                  <h2>{getCartCount(cart)} sản phẩm</h2>
                 </div>
 
                 {cart.map((item) => (
@@ -246,7 +244,7 @@ export default function CartPage() {
                         <img src={item.image_data} alt={item.product_name} />
                       ) : (
                         <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
-                          📷
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         </div>
                       )}
                     </div>
@@ -259,12 +257,12 @@ export default function CartPage() {
                       </div>
                       <div className="cart-item-bottom">
                         <div className="cart-qty">
-                          <button className="cart-qty-btn" onClick={() => handleQty(item.product_id, item.size, item.quantity - 1)}>−</button>
+                          <button className="cart-qty-btn" aria-label="Giảm số lượng" onClick={() => handleQty(item.product_id, item.size, item.quantity - 1)}>−</button>
                           <span className="cart-qty-val">{item.quantity}</span>
-                          <button className="cart-qty-btn" onClick={() => handleQty(item.product_id, item.size, item.quantity + 1)}>+</button>
+                          <button className="cart-qty-btn" aria-label="Tăng số lượng" onClick={() => handleQty(item.product_id, item.size, item.quantity + 1)}>+</button>
                         </div>
                         <span className="cart-item-price">{formatPrice(item.price * item.quantity)}</span>
-                        <button className="remove-btn" onClick={() => handleRemove(item.product_id, item.size)} title="Xóa">
+                        <button className="remove-btn" onClick={() => handleRemove(item.product_id, item.size)} title="Xóa khỏi giỏ" aria-label="Xóa khỏi giỏ">
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
                             <path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
@@ -278,7 +276,7 @@ export default function CartPage() {
 
               {/* Summary */}
               <div className="cart-summary">
-                <h3>Tóm Tắt Đơn Hàng</h3>
+                <h3>Tóm tắt đơn hàng</h3>
                 <div className="summary-row">
                   <span>Tạm tính</span>
                   <span>{formatPrice(total)}</span>
@@ -290,22 +288,22 @@ export default function CartPage() {
                   </span>
                 </div>
                 {shipping === 0 ? (
-                  <div className="free-shipping-note">🎉 Bạn được miễn phí vận chuyển!</div>
+                  <div className="free-shipping-note">Đơn hàng được miễn phí vận chuyển</div>
                 ) : (
                   <div className="free-shipping-note" style={{ color: "var(--text-secondary)", background: "var(--bg-secondary)", borderColor: "var(--border)" }}>
                     Mua thêm {formatPrice(500000 - total)} để được miễn phí vận chuyển
                   </div>
                 )}
                 <div className="summary-row total">
-                  <span>Tổng Cộng</span>
+                  <span>Tổng cộng</span>
                   <span>{formatPrice(grandTotal)}</span>
                 </div>
                 <Link href="/checkout" className="btn btn-primary btn-full btn-lg">
-                  Thanh Toán →
+                  Thanh toán
                 </Link>
                 <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap", marginTop: "4px" }}>
-                  {["🔒 Bảo mật SSL", "📦 Đóng gói cẩn thận", "🔄 Đổi trả 30 ngày"].map((f) => (
-                    <span key={f} style={{ fontSize: "11px", color: "var(--text-muted)" }}>{f}</span>
+                  {["Thanh toán khi nhận hàng", "Đổi trả trong 30 ngày"].map((f) => (
+                    <span key={f} style={{ fontSize: "12px", color: "var(--text-secondary)" }}>{f}</span>
                   ))}
                 </div>
               </div>

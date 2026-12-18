@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: {
-    default: "LUXE Fashion – Thời Trang Cao Cấp",
+    default: "LUXE Fashion – Thời trang cao cấp",
     template: "%s | LUXE Fashion",
   },
   description:

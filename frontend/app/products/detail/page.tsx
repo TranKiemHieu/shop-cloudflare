@@ -69,11 +69,11 @@ function ProductDetailContent() {
   if (!product || !id) {
     return (
       <div className="container" style={{ textAlign: "center", padding: "120px 24px" }}>
-        <h2 style={{ fontFamily: "Playfair Display, serif", color: "var(--text-secondary)" }}>
+        <h2 style={{ fontFamily: "var(--font-display)", color: "var(--text-secondary)" }}>
           Không tìm thấy sản phẩm
         </h2>
         <Link href="/products" className="btn btn-primary" style={{ marginTop: "24px", display: "inline-flex" }}>
-          ← Quay lại
+          Xem sản phẩm khác
         </Link>
       </div>
     );
@@ -92,10 +92,10 @@ function ProductDetailContent() {
           gap: 8px;
           font-size: 13px;
           color: var(--text-muted);
-          margin-bottom: 40px;
+          margin-bottom: 32px;
         }
         .breadcrumb a { color: var(--text-muted); transition: color 0.2s; }
-        .breadcrumb a:hover { color: var(--gold); }
+        .breadcrumb a:hover { color: var(--text-primary); }
         .breadcrumb-sep { color: var(--text-muted); }
         .detail-grid {
           display: grid;
@@ -108,8 +108,7 @@ function ProductDetailContent() {
           border-radius: var(--radius-lg);
           overflow: hidden;
           aspect-ratio: 3/4;
-          background: var(--bg-card);
-          border: 1px solid var(--border);
+          background: var(--bg-secondary);
           position: sticky;
           top: 90px;
         }
@@ -132,17 +131,19 @@ function ProductDetailContent() {
         }
         .detail-info { display: flex; flex-direction: column; gap: 24px; }
         .detail-category {
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 3px;
-          text-transform: uppercase;
+          font-size: 14px;
+          font-weight: 600;
+          letter-spacing: 0;
+          text-transform: none;
           color: var(--gold);
         }
         .detail-name {
-          font-family: 'Playfair Display', serif;
-          font-size: clamp(26px, 3vw, 38px);
-          font-weight: 600;
-          line-height: 1.2;
+          font-family: var(--font-display);
+          font-size: clamp(36px, 4.6vw, 64px);
+          font-weight: 800;
+          font-variation-settings: "opsz" 96;
+          line-height: 0.98;
+          letter-spacing: -0.04em;
         }
         .detail-prices {
           display: flex;
@@ -151,9 +152,9 @@ function ProductDetailContent() {
           flex-wrap: wrap;
         }
         .detail-price-current {
-          font-size: 28px;
+          font-size: 26px;
           font-weight: 700;
-          color: var(--gold);
+          color: var(--text-primary);
         }
         .detail-price-orig {
           font-size: 18px;
@@ -164,16 +165,15 @@ function ProductDetailContent() {
           font-size: 15px;
           color: var(--text-secondary);
           line-height: 1.8;
-          padding: 20px;
-          background: var(--bg-secondary);
-          border-radius: var(--radius-sm);
-          border-left: 3px solid var(--gold);
+          max-width: 60ch;
+          padding-top: 20px;
+          border-top: 1px solid var(--border);
         }
         .detail-section-label {
-          font-size: 12px;
-          font-weight: 700;
-          letter-spacing: 2px;
-          text-transform: uppercase;
+          font-size: 14px;
+          font-weight: 600;
+          letter-spacing: 0;
+          text-transform: none;
           color: var(--text-secondary);
           margin-bottom: 12px;
         }
@@ -186,7 +186,7 @@ function ProductDetailContent() {
           min-width: 52px;
           height: 44px;
           padding: 0 14px;
-          border-radius: var(--radius-sm);
+          border-radius: 999px;
           border: 1.5px solid var(--border);
           background: var(--bg-card);
           color: var(--text-secondary);
@@ -198,11 +198,11 @@ function ProductDetailContent() {
           align-items: center;
           justify-content: center;
         }
-        .size-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .size-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
         .size-btn.active {
-          border-color: var(--gold);
-          background: var(--gold);
-          color: var(--bg-primary);
+          border-color: var(--text-primary);
+          background: var(--text-primary);
+          color: var(--on-accent);
         }
         .size-error { color: var(--error); font-size: 12px; margin-top: 6px; }
         .qty-control {
@@ -210,7 +210,7 @@ function ProductDetailContent() {
           align-items: center;
           gap: 0;
           border: 1px solid var(--border);
-          border-radius: var(--radius-sm);
+          border-radius: 999px;
           overflow: hidden;
           width: fit-content;
         }
@@ -225,11 +225,11 @@ function ProductDetailContent() {
           font-weight: 300;
           transition: var(--transition-fast);
         }
-        .qty-btn:hover { background: var(--bg-card-hover); color: var(--gold); }
+        .qty-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
         .qty-value {
           width: 56px; height: 44px;
           display: flex; align-items: center; justify-content: center;
-          background: var(--bg-secondary);
+          background: var(--bg-card);
           font-size: 15px;
           font-weight: 600;
           border-left: 1px solid var(--border);
@@ -237,13 +237,12 @@ function ProductDetailContent() {
         }
         .add-cart-btn {
           padding: 16px 32px;
-          background: var(--gold);
-          color: var(--bg-primary);
+          background: var(--text-primary);
+          color: var(--on-accent);
           border: none;
-          border-radius: var(--radius-sm);
+          border-radius: 999px;
           font-size: 15px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
+          font-weight: 600;
           cursor: pointer;
           transition: var(--transition);
           display: flex;
@@ -252,21 +251,22 @@ function ProductDetailContent() {
           gap: 8px;
           flex: 1;
         }
-        .add-cart-btn:hover { background: var(--gold-light); box-shadow: var(--shadow-gold); }
+        .add-cart-btn:hover:not(:disabled) { background: var(--gold); box-shadow: var(--shadow-gold); }
         .add-cart-btn.added { background: var(--success); color: white; }
         .add-cart-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .buy-now-btn {
           padding: 16px 32px;
-          background: transparent;
-          color: var(--gold);
-          border: 1.5px solid var(--gold);
-          border-radius: var(--radius-sm);
+          background: var(--bg-card);
+          color: var(--text-primary);
+          border: 1px solid var(--border);
+          border-radius: 999px;
           font-size: 15px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
           transition: var(--transition);
         }
-        .buy-now-btn:hover { background: var(--gold-glow); }
+        .buy-now-btn:hover:not(:disabled) { border-color: var(--text-primary); }
+        .buy-now-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .stock-info {
           display: flex;
           align-items: center;
@@ -277,27 +277,27 @@ function ProductDetailContent() {
           width: 8px; height: 8px;
           border-radius: 50%;
           background: var(--success);
-          box-shadow: 0 0 8px var(--success);
+          
         }
-        .stock-dot.low { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+        .stock-dot.low { background: var(--warning); }
         .stock-dot.out { background: var(--error); box-shadow: none; }
         .feature-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 12px;
+          gap: 12px 24px;
           padding: 20px;
-          background: var(--bg-secondary);
-          border-radius: var(--radius-sm);
-          border: 1px solid var(--border);
+          background: var(--tint);
+          border-radius: var(--radius-md);
         }
         .feature-item {
           display: flex;
           align-items: center;
           gap: 10px;
           font-size: 13px;
-          color: var(--text-secondary);
+          color: var(--gold-dark);
+          font-weight: 500;
         }
-        .feature-item span { color: var(--gold); font-size: 16px; }
+        .feature-item svg { flex-shrink: 0; }
         @media (max-width: 768px) {
           .detail-grid { grid-template-columns: 1fr; gap: 32px; }
           .detail-image { position: static; }
@@ -308,9 +308,9 @@ function ProductDetailContent() {
         <div className="container">
           {/* Breadcrumb */}
           <div className="breadcrumb">
-            <Link href="/">Trang Chủ</Link>
+            <Link href="/">Trang chủ</Link>
             <span className="breadcrumb-sep">›</span>
-            <Link href="/products">Sản Phẩm</Link>
+            <Link href="/products">Sản phẩm</Link>
             <span className="breadcrumb-sep">›</span>
             <span style={{ color: "var(--text-primary)" }}>{product.name}</span>
           </div>
@@ -329,7 +329,7 @@ function ProductDetailContent() {
                 </div>
               )}
               <div className="detail-img-badge">
-                {product.is_featured === 1 && <span className="badge badge-gold">⭐ Nổi Bật</span>}
+                {product.is_featured === 1 && <span className="badge badge-gold">Nổi bật</span>}
                 {discount > 0 && <span className="badge badge-success">-{discount}%</span>}
               </div>
             </div>
@@ -371,8 +371,8 @@ function ProductDetailContent() {
               {sizes.length > 0 && (
                 <div>
                   <p className="detail-section-label">
-                    Chọn Size
-                    {selectedSize && <span style={{ color: "var(--gold)", marginLeft: "8px" }}>{selectedSize}</span>}
+                    Chọn size
+                    {selectedSize && <span style={{ color: "var(--text-primary)", marginLeft: "8px" }}>{selectedSize}</span>}
                   </p>
                   <div className="size-grid">
                     {sizes.map((s) => (
@@ -391,11 +391,11 @@ function ProductDetailContent() {
 
               {/* Quantity */}
               <div>
-                <p className="detail-section-label">Số Lượng</p>
+                <p className="detail-section-label">Số lượng</p>
                 <div className="qty-control">
-                  <button className="qty-btn" onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
+                  <button className="qty-btn" aria-label="Giảm số lượng" onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
                   <span className="qty-value">{quantity}</span>
-                  <button className="qty-btn" onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}>+</button>
+                  <button className="qty-btn" aria-label="Tăng số lượng" onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}>+</button>
                 </div>
               </div>
 
@@ -407,14 +407,14 @@ function ProductDetailContent() {
                   disabled={product.stock === 0}
                 >
                   {added ? (
-                    <>✓ Đã Thêm Vào Giỏ!</>
+                    <>Đã thêm vào giỏ</>
                   ) : (
                     <>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
                       </svg>
-                      Thêm Vào Giỏ Hàng
+                      Thêm vào giỏ hàng
                     </>
                   )}
                 </button>
@@ -423,16 +423,16 @@ function ProductDetailContent() {
                   onClick={() => { handleAddToCart(); router.push("/checkout"); }}
                   disabled={product.stock === 0}
                 >
-                  Mua Ngay
+                  Mua ngay
                 </button>
               </div>
 
               {/* Features */}
               <div className="feature-grid">
-                <div className="feature-item"><span>🚚</span> Miễn phí vận chuyển</div>
-                <div className="feature-item"><span>🔄</span> Đổi trả 30 ngày</div>
-                <div className="feature-item"><span>💎</span> Chất liệu cao cấp</div>
-                <div className="feature-item"><span>🛡️</span> Bảo hành chính hãng</div>
+                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Miễn phí giao hàng cho đơn trên 500.000₫</div>
+                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Đổi trả 30 ngày</div>
+                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Thanh toán khi nhận hàng</div>
+                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Bảo hành chính hãng</div>
               </div>
             </div>
           </div>

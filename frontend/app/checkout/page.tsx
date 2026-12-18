@@ -99,8 +99,8 @@ export default function CheckoutPage() {
           }
           .success-icon {
             width: 80px; height: 80px;
-            background: rgba(74,222,128,0.1);
-            border: 2px solid var(--success);
+            background: #e1f4e9;
+            border: none;
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             margin: 0 auto 24px;
@@ -114,8 +114,8 @@ export default function CheckoutPage() {
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             </div>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "28px", marginBottom: "12px" }}>
-              Đặt Hàng Thành Công!
+            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "28px", marginBottom: "12px" }}>
+              Đã đặt hàng
             </h2>
             <p style={{ color: "var(--text-secondary)", marginBottom: "8px" }}>
               Mã đơn hàng: <strong style={{ color: "var(--gold)" }}>#{success}</strong>
@@ -124,7 +124,7 @@ export default function CheckoutPage() {
               Cảm ơn bạn đã mua hàng! Chúng tôi sẽ liên hệ xác nhận đơn hàng sớm nhất.
             </p>
             <Link href="/products" className="btn btn-primary btn-full">
-              Tiếp Tục Mua Sắm →
+              Tiếp tục mua sắm
             </Link>
           </div>
         </div>
@@ -135,9 +135,9 @@ export default function CheckoutPage() {
   if (cart.length === 0) {
     return (
       <div style={{ textAlign: "center", padding: "120px 24px" }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", color: "var(--text-secondary)" }}>Giỏ hàng trống</h2>
+        <h2 style={{ fontFamily: "var(--font-display)", color: "var(--text-secondary)" }}>Giỏ hàng trống</h2>
         <Link href="/products" className="btn btn-primary" style={{ marginTop: "24px", display: "inline-flex" }}>
-          Mua Sắm Ngay →
+          Xem sản phẩm
         </Link>
       </div>
     );
@@ -146,7 +146,7 @@ export default function CheckoutPage() {
   return (
     <>
       <style>{`
-        .checkout-page { padding: 40px 0 80px; }
+        .checkout-page { padding: 0 0 80px; }
         .checkout-grid {
           display: grid;
           grid-template-columns: 1fr 400px;
@@ -160,7 +160,7 @@ export default function CheckoutPage() {
           padding: 32px;
         }
         .checkout-form-box h2 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-display);
           font-size: 20px;
           margin-bottom: 24px;
           padding-bottom: 16px;
@@ -183,7 +183,7 @@ export default function CheckoutPage() {
           gap: 16px;
         }
         .checkout-order-box h3 {
-          font-family: 'Playfair Display', serif;
+          font-family: var(--font-display);
           font-size: 18px;
           padding-bottom: 16px;
           border-bottom: 1px solid var(--border);
@@ -204,7 +204,7 @@ export default function CheckoutPage() {
         .order-item-info { flex: 1; }
         .order-item-name { font-size: 13px; font-weight: 500; line-height: 1.4; }
         .order-item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-        .order-item-price { font-size: 14px; font-weight: 700; color: var(--gold); }
+        .order-item-price { font-size: 14px; font-weight: 700; color: var(--text-primary); }
         .summary-divider { height: 1px; background: var(--border); }
         .summary-row {
           display: flex;
@@ -218,12 +218,12 @@ export default function CheckoutPage() {
           padding-top: 12px;
           border-top: 1px solid var(--border);
         }
-        .summary-row.total span:last-child { color: var(--gold); }
+        .summary-row.total span:last-child { color: var(--text-primary); }
         .submit-btn {
           width: 100%;
           padding: 16px;
-          background: var(--gold);
-          color: var(--bg-primary);
+          background: var(--text-primary);
+          color: var(--on-accent);
           border: none;
           border-radius: var(--radius-sm);
           font-size: 16px;
@@ -235,12 +235,12 @@ export default function CheckoutPage() {
           justify-content: center;
           gap: 8px;
         }
-        .submit-btn:hover:not(:disabled) { background: var(--gold-light); box-shadow: var(--shadow-gold); }
+        .submit-btn:hover:not(:disabled) { background: var(--gold); box-shadow: var(--shadow-gold); }
         .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .loading-spinner {
           width: 18px; height: 18px;
-          border: 2px solid rgba(0,0,0,0.3);
-          border-top-color: var(--bg-primary);
+          border: 2px solid rgba(255,255,255,0.35);
+          border-top-color: #fff;
           border-radius: 50%;
           animation: spin 0.7s linear infinite;
         }
@@ -254,21 +254,24 @@ export default function CheckoutPage() {
 
       <div className="checkout-page">
         <div className="container">
-          <div style={{ marginBottom: "32px" }}>
-            <span className="section-label">Thanh Toán</span>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(28px, 4vw, 40px)" }}>
-              Hoàn Tất Đơn Hàng
-            </h1>
-          </div>
+          <header className="page-head">
+            <div>
+              <h1>Thanh toán</h1>
+              <p>Điền thông tin giao hàng. Bạn trả tiền khi nhận hàng.</p>
+            </div>
+            <div className="page-head-aside">
+              <Link href="/cart">Quay lại giỏ hàng</Link>
+            </div>
+          </header>
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="checkout-grid">
               {/* Form */}
               <div className="checkout-form-box">
-                <h2>Thông Tin Giao Hàng</h2>
+                <h2>Thông tin giao hàng</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div className="form-group">
-                    <label className="form-label">Họ và Tên *</label>
+                    <label className="form-label">Họ và tên *</label>
                     <input
                       className={`form-input${errors.customer_name ? " error" : ""}`}
                       placeholder="Nguyễn Văn A"
@@ -293,7 +296,7 @@ export default function CheckoutPage() {
                       {errors.email && <span className="form-error">{errors.email}</span>}
                     </div>
                     <div className="form-group">
-                      <label className="form-label">Số Điện Thoại *</label>
+                      <label className="form-label">Số điện thoại *</label>
                       <input
                         className="form-input"
                         type="tel"
@@ -307,7 +310,7 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Địa Chỉ *</label>
+                    <label className="form-label">Địa chỉ *</label>
                     <input
                       className="form-input"
                       placeholder="Số nhà, tên đường, phường/xã, quận/huyện"
@@ -319,21 +322,21 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Tỉnh / Thành Phố *</label>
+                    <label className="form-label">Tỉnh / thành phố *</label>
                     <select
                       className="form-input"
                       value={form.city}
                       onChange={(e) => setForm({ ...form, city: e.target.value })}
                       style={errors.city ? { borderColor: "var(--error)" } : {}}
                     >
-                      <option value="">-- Chọn tỉnh/thành phố --</option>
+                      <option value="">Chọn tỉnh/thành phố</option>
                       {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                     {errors.city && <span className="form-error">{errors.city}</span>}
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Ghi Chú (tùy chọn)</label>
+                    <label className="form-label">Ghi chú (tùy chọn)</label>
                     <textarea
                       className="form-input"
                       rows={3}
@@ -348,14 +351,14 @@ export default function CheckoutPage() {
 
               {/* Order Summary */}
               <div className="checkout-order-box">
-                <h3>Đơn Hàng ({cart.length})</h3>
+                <h3>Đơn hàng ({cart.length})</h3>
 
                 {cart.map((item) => (
                   <div key={`${item.product_id}-${item.size}`} className="order-item">
                     <div className="order-item-img">
                       {item.image_data
                         ? <img src={item.image_data} alt={item.product_name} />
-                        : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>📷</div>
+                        : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }} aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
                       }
                     </div>
                     <div className="order-item-info">
@@ -380,14 +383,14 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <div className="summary-row total">
-                  <span>Tổng Cộng</span><span>{formatPrice(grandTotal)}</span>
+                  <span>Tổng cộng</span><span>{formatPrice(grandTotal)}</span>
                 </div>
 
                 <button type="submit" className="submit-btn" disabled={loading}>
                   {loading ? (
                     <><div className="loading-spinner" /> Đang xử lý...</>
                   ) : (
-                    <>🔒 Đặt Hàng ({formatPrice(grandTotal)})</>
+                    <>Đặt hàng ({formatPrice(grandTotal)})</>
                   )}
                 </button>
 

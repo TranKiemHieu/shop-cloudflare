@@ -56,25 +56,11 @@ export default function ProductsContent() {
     <>
       <style>{`
         .products-page { padding-bottom: 80px; }
-        .products-hero {
-          padding: 60px 0 40px;
-          background: var(--bg-secondary);
-          border-bottom: 1px solid var(--border);
-          text-align: center;
-          position: relative;
-        }
-        .products-hero::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse at 50% 0%, rgba(201,169,110,0.07) 0%, transparent 70%);
-          pointer-events: none;
-        }
         .filter-bar {
           display: flex;
           align-items: center;
           gap: 16px;
-          padding: 24px 0;
+          padding: 0 0 20px;
           flex-wrap: wrap;
         }
         .search-wrap {
@@ -87,7 +73,8 @@ export default function ProductsContent() {
           background: var(--bg-card);
           border: 1px solid var(--border);
           border-radius: var(--radius-sm);
-          padding: 11px 14px 11px 42px;
+          padding: 11px 16px 11px 42px;
+          border-radius: 999px;
           font-size: 14px;
           color: var(--text-primary);
           width: 100%;
@@ -116,19 +103,19 @@ export default function ProductsContent() {
           transition: var(--transition-fast);
           white-space: nowrap;
         }
-        .cat-filter-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .cat-filter-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
         .cat-filter-btn.active {
-          background: var(--gold);
-          color: var(--bg-primary);
-          border-color: var(--gold);
+          background: var(--text-primary);
+          color: var(--on-accent);
+          border-color: var(--text-primary);
           font-weight: 600;
         }
         .results-meta { font-size: 13px; color: var(--text-muted); margin: 0 0 24px; }
-        .results-meta span { color: var(--gold); font-weight: 600; }
+        .results-meta span { color: var(--text-primary); font-weight: 600; }
         .skeleton-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-          gap: 24px;
+          gap: 32px 20px;
         }
         .pagination {
           display: flex;
@@ -140,7 +127,7 @@ export default function ProductsContent() {
         .page-btn {
           width: 40px; height: 40px;
           display: flex; align-items: center; justify-content: center;
-          border-radius: var(--radius-sm);
+          border-radius: 999px;
           border: 1px solid var(--border);
           background: var(--bg-card);
           color: var(--text-secondary);
@@ -149,27 +136,22 @@ export default function ProductsContent() {
           cursor: pointer;
           transition: var(--transition-fast);
         }
-        .page-btn:hover { border-color: var(--gold); color: var(--gold); }
-        .page-btn.active { background: var(--gold); color: var(--bg-primary); border-color: var(--gold); font-weight: 700; }
+        .page-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
+        .page-btn.active { background: var(--text-primary); color: var(--on-accent); border-color: var(--text-primary); font-weight: 700; }
         .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .empty-state { text-align: center; padding: 80px 0; color: var(--text-muted); }
+        .empty-state { text-align: left; padding: 80px 0; color: var(--text-muted); }
         .empty-state h3 { font-size: 20px; color: var(--text-secondary); margin-bottom: 8px; }
       `}</style>
 
       <div className="products-page">
-        <div className="products-hero">
-          <div className="container">
-            <span className="section-label">Cửa Hàng</span>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 5vw, 52px)", marginBottom: "12px", position: "relative" }}>
-              Tất Cả Sản Phẩm
-            </h1>
-            <p style={{ color: "var(--text-secondary)", position: "relative" }}>
-              Khám phá bộ sưu tập thời trang đa dạng, phong phú
-            </p>
-          </div>
-        </div>
-
         <div className="container">
+          <header className="page-head">
+            <div>
+              <h1>{categories.find((c) => c.slug === activeCategory)?.name ?? "Tất cả sản phẩm"}</h1>
+              <p>Áo, quần, váy đầm và phụ kiện. Lọc theo danh mục hoặc tìm theo tên.</p>
+            </div>
+          </header>
+
           <div className="filter-bar">
             <div className="search-wrap">
               <span className="search-icon">
@@ -180,14 +162,14 @@ export default function ProductsContent() {
               <input
                 className="search-input"
                 type="text"
-                placeholder="Tìm kiếm sản phẩm..."
+                placeholder="Tìm theo tên sản phẩm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <div className="cat-filters">
               <button className={`cat-filter-btn${!activeCategory ? " active" : ""}`} onClick={() => setCategory("")}>
-                Tất Cả
+                Tất cả
               </button>
               {categories.map((c) => (
                 <button
@@ -209,9 +191,9 @@ export default function ProductsContent() {
           {loading ? (
             <div className="skeleton-grid">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} style={{ borderRadius: "12px", overflow: "hidden" }}>
-                  <div className="skeleton" style={{ aspectRatio: "3/4" }} />
-                  <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                <div key={i}>
+                  <div className="skeleton" style={{ aspectRatio: "3/4", borderRadius: 16 }} />
+                  <div style={{ padding: "14px 2px", display: "flex", flexDirection: "column", gap: 10 }}>
                     <div className="skeleton" style={{ height: 12, width: "60%" }} />
                     <div className="skeleton" style={{ height: 16 }} />
                     <div className="skeleton" style={{ height: 14, width: "40%" }} />
@@ -225,11 +207,11 @@ export default function ProductsContent() {
             </div>
           ) : (
             <div className="empty-state">
-              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" style={{ margin: "0 auto 20px", opacity: 0.3 }}>
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" style={{ margin: "0 0 20px", opacity: 0.3 }}>
                 <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
               </svg>
-              <h3>Không tìm thấy sản phẩm</h3>
-              <p>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
+              <h3>Không có sản phẩm nào khớp</h3>
+              <p>Bỏ bớt bộ lọc hoặc thử một từ khóa ngắn hơn.</p>
             </div>
           )}
 

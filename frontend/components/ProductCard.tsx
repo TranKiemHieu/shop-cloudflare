@@ -35,143 +35,57 @@ export default function ProductCard({ product }: Props) {
   return (
     <>
       <style>{`
-        .product-card {
-          background: var(--bg-card);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-md);
-          overflow: hidden;
-          transition: var(--transition);
-          position: relative;
-          display: flex;
-          flex-direction: column;
-        }
-        .product-card:hover {
-          border-color: var(--border-hover);
-          transform: translateY(-4px);
-          box-shadow: var(--shadow-lg), var(--shadow-gold);
-        }
+        .product-card { position: relative; display: flex; flex-direction: column; border-radius: var(--radius-md); }
         .product-img-wrap {
-          position: relative;
-          aspect-ratio: 3/4;
-          overflow: hidden;
-          background: var(--bg-secondary);
+          position: relative; aspect-ratio: 3/4; overflow: hidden;
+          border-radius: var(--radius-md); background: var(--bg-secondary);
         }
-        .product-img-wrap img {
-          width: 100%; height: 100%;
-          object-fit: cover;
-          transition: transform 0.6s ease;
-        }
-        .product-card:hover .product-img-wrap img {
-          transform: scale(1.06);
-        }
-        .product-badges {
-          position: absolute;
-          top: 12px; left: 12px;
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
+        .product-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0, 0, 1); }
+        .product-card:hover .product-img-wrap img { transform: scale(1.04); }
+        .product-badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+        .product-badges .badge { background: rgba(255,255,255,0.92); backdrop-filter: blur(6px); }
+        .product-badges .badge-success { color: var(--gold-dark); }
         .product-overlay {
-          position: absolute;
-          bottom: 0; left: 0; right: 0;
-          padding: 12px;
-          background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
-          transform: translateY(100%);
-          transition: transform 0.3s ease;
+          position: absolute; left: 12px; right: 12px; bottom: 12px;
+          opacity: 0; transform: translateY(8px);
+          transition: opacity 0.2s ease, transform 0.2s ease;
         }
-        .product-card:hover .product-overlay {
-          transform: translateY(0);
-        }
+        .product-card:hover .product-overlay,
+        .product-card:focus-within .product-overlay { opacity: 1; transform: none; }
+        @media (hover: none) { .product-overlay { opacity: 1; transform: none; } }
         .quick-add-btn {
-          width: 100%;
-          padding: 10px;
-          background: var(--gold);
-          color: var(--bg-primary);
-          border-radius: var(--radius-sm);
-          font-size: 13px;
-          font-weight: 600;
-          letter-spacing: 0.5px;
-          cursor: pointer;
-          transition: var(--transition-fast);
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
+          width: 100%; padding: 11px; border-radius: 999px;
+          background: var(--bg-card); color: var(--text-primary);
+          font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md);
+          display: flex; align-items: center; justify-content: center; gap: 6px;
+          transition: background 0.15s ease, color 0.15s ease;
         }
-        .quick-add-btn:hover { background: var(--gold-light); }
-        .quick-add-btn.added { background: var(--success); color: white; }
-        .product-info {
-          padding: 16px;
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .product-category {
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 1.5px;
-          text-transform: uppercase;
-          color: var(--gold);
-        }
+        .quick-add-btn:hover { background: var(--text-primary); color: var(--on-accent); }
+        .quick-add-btn.added { background: var(--success); color: #fff; }
+        .product-info { padding: 14px 2px 0; display: flex; flex-direction: column; gap: 4px; }
+        .product-category { font-size: 13px; color: var(--text-muted); }
         .product-name {
-          font-size: 15px;
-          font-weight: 600;
-          color: var(--text-primary);
-          line-height: 1.4;
-          overflow: hidden;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
+          font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.4;
+          overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         }
-        .product-prices {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin-top: 4px;
-        }
-        .product-sizes {
-          display: flex;
-          gap: 4px;
-          flex-wrap: wrap;
-          margin-top: 4px;
-        }
+        .product-card:hover .product-name { color: var(--gold); }
+        .product-prices { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+        .product-sizes { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
         .size-chip {
-          font-size: 10px;
-          font-weight: 600;
-          padding: 2px 7px;
-          border: 1px solid var(--border);
-          border-radius: 4px;
-          color: var(--text-muted);
-          letter-spacing: 0.3px;
+          font-size: 11px; font-weight: 500; padding: 1px 7px;
+          border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary);
         }
         .out-of-stock-overlay {
-          position: absolute;
-          inset: 0;
-          background: rgba(8,8,15,0.6);
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          position: absolute; inset: 0; background: rgba(244,245,247,0.6);
+          display: flex; align-items: center; justify-content: center;
         }
         .out-of-stock-label {
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 2px;
-          text-transform: uppercase;
-          color: var(--error);
-          background: rgba(248,113,113,0.15);
-          border: 1px solid rgba(248,113,113,0.4);
-          padding: 6px 14px;
-          border-radius: 4px;
+          font-size: 13px; font-weight: 600; color: var(--text-primary);
+          background: var(--bg-card); padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow-sm);
         }
         .no-img-placeholder {
-          width: 100%; height: 100%;
-          display: flex; align-items: center; justify-content: center;
-          color: var(--text-muted);
-          font-size: 13px;
-          background: var(--bg-secondary);
+          width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+          color: var(--text-muted); background: var(--bg-secondary);
         }
       `}</style>
 
@@ -190,7 +104,7 @@ export default function ProductCard({ product }: Props) {
 
           <div className="product-badges">
             {product.is_featured === 1 && (
-              <span className="badge badge-gold">Nổi Bật</span>
+              <span className="badge badge-gold">Nổi bật</span>
             )}
             {discount > 0 && (
               <span className="badge badge-success">-{discount}%</span>
@@ -199,7 +113,7 @@ export default function ProductCard({ product }: Props) {
 
           {product.stock === 0 && (
             <div className="out-of-stock-overlay">
-              <span className="out-of-stock-label">Hết Hàng</span>
+              <span className="out-of-stock-label">Hết hàng</span>
             </div>
           )}
 
@@ -214,7 +128,7 @@ export default function ProductCard({ product }: Props) {
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
-                    Đã Thêm!
+                    Đã thêm vào giỏ
                   </>
                 ) : (
                   <>
@@ -222,7 +136,7 @@ export default function ProductCard({ product }: Props) {
                       <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
                       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
                     </svg>
-                    Thêm Giỏ Hàng
+                    Thêm vào giỏ
                   </>
                 )}
               </button>

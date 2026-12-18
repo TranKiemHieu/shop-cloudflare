@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import ProductsContent from "./ProductsContent";
 
 export const metadata = {
-  title: "Tất Cả Sản Phẩm",
+  title: "Tất cả sản phẩm",
   description: "Khám phá bộ sưu tập thời trang đa dạng tại LUXE Fashion",
 };
 

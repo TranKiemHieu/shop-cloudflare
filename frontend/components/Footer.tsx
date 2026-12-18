@@ -6,105 +6,46 @@ export default function Footer() {
   return (
     <>
       <style>{`
-        .footer {
-          background: var(--bg-secondary);
-          border-top: 1px solid var(--border);
-          margin-top: 80px;
-        }
+        .footer { margin-top: 96px; border-top: 1px solid var(--border); background: var(--bg-card); }
         .footer-main {
-          max-width: 1280px;
-          margin: 0 auto;
-          padding: 60px 24px 40px;
-          display: grid;
-          grid-template-columns: 2fr 1fr 1fr 1fr;
-          gap: 48px;
+          max-width: 1280px; margin: 0 auto; padding: 56px 24px 40px;
+          display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px;
         }
         .footer-brand h3 {
-          font-family: 'Playfair Display', serif;
-          font-size: 22px;
-          color: var(--gold);
-          letter-spacing: 2px;
-          text-transform: uppercase;
-          margin-bottom: 16px;
+          font-family: var(--font-display); font-size: 40px; font-weight: 800; letter-spacing: -0.04em;
+          color: var(--text-primary); margin-bottom: 12px;
         }
-        .footer-brand p {
-          color: var(--text-secondary);
-          font-size: 14px;
-          line-height: 1.8;
-          max-width: 280px;
-        }
-        .footer-social {
-          display: flex;
-          gap: 12px;
-          margin-top: 24px;
-        }
+        .footer-brand p { color: var(--text-secondary); font-size: 14px; line-height: 1.75; max-width: 34ch; }
+        .footer-social { display: flex; gap: 8px; margin-top: 24px; }
         .social-btn {
-          width: 38px; height: 38px;
-          display: flex; align-items: center; justify-content: center;
-          border-radius: 50%;
-          background: rgba(201,169,110,0.08);
-          border: 1px solid var(--border);
-          color: var(--text-secondary);
-          transition: var(--transition);
+          width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+          border-radius: 999px; border: 1px solid var(--border); color: var(--text-secondary);
+          transition: border-color 0.15s ease, color 0.15s ease;
         }
-        .social-btn:hover {
-          background: var(--gold-glow);
-          border-color: var(--gold);
-          color: var(--gold);
-          transform: translateY(-2px);
-        }
-        .footer-col h4 {
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 2px;
-          text-transform: uppercase;
-          color: var(--gold);
-          margin-bottom: 20px;
-        }
-        .footer-links {
-          list-style: none;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-        .footer-links a {
-          font-size: 14px;
-          color: var(--text-secondary);
-          transition: color 0.2s;
-        }
-        .footer-links a:hover { color: var(--text-primary); }
+        .social-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
+        .footer-col h4 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; }
+        .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .footer-links a { font-size: 14px; color: var(--text-secondary); transition: color 0.15s; }
+        .footer-links a:hover { color: var(--gold); }
         .footer-bottom {
-          border-top: 1px solid var(--border);
-          padding: 20px 24px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          max-width: 1280px;
-          margin: 0 auto;
+          border-top: 1px solid var(--border); padding: 20px 24px;
+          display: flex; align-items: center; justify-content: space-between;
+          max-width: 1280px; margin: 0 auto;
         }
-        .footer-bottom p {
-          font-size: 13px;
-          color: var(--text-muted);
-        }
-        .footer-bottom span { color: var(--gold); }
+        .footer-bottom p { font-size: 13px; color: var(--text-muted); }
+        .footer-bottom span { color: var(--text-primary); }
         @media (max-width: 768px) {
-          .footer-main {
-            grid-template-columns: 1fr 1fr;
-            gap: 32px;
-            padding: 40px 16px 32px;
-          }
+          .footer-main { grid-template-columns: 1fr 1fr; gap: 32px; padding: 40px 16px 32px; }
           .footer-brand { grid-column: 1 / -1; }
           .footer-bottom { flex-direction: column; gap: 8px; text-align: center; }
         }
-        @media (max-width: 480px) {
-          .footer-main { grid-template-columns: 1fr; }
-        }
+        @media (max-width: 480px) { .footer-main { grid-template-columns: 1fr; } }
       `}</style>
 
       <footer className="footer">
         <div className="footer-main">
           <div className="footer-brand">
-            <h3>LUXE Fashion</h3>
+            <h3>luxe</h3>
             <p>
               Mang đến những sản phẩm thời trang cao cấp, tinh tế và hiện đại.
               Phong cách sống của bạn bắt đầu từ đây.
@@ -132,17 +73,17 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4>Sản Phẩm</h4>
+            <h4>Sản phẩm</h4>
             <ul className="footer-links">
               <li><Link href="/products?category=ao">Áo</Link></li>
               <li><Link href="/products?category=quan">Quần</Link></li>
-              <li><Link href="/products?category=vay-dam">Váy & Đầm</Link></li>
-              <li><Link href="/products?category=phu-kien">Phụ Kiện</Link></li>
+              <li><Link href="/products?category=vay-dam">Váy & đầm</Link></li>
+              <li><Link href="/products?category=phu-kien">Phụ kiện</Link></li>
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>Hỗ Trợ</h4>
+            <h4>Hỗ trợ</h4>
             <ul className="footer-links">
               <li><a href="#">Chính sách đổi trả</a></li>
               <li><a href="#">Hướng dẫn size</a></li>
@@ -152,7 +93,7 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4>Về Chúng Tôi</h4>
+            <h4>Về chúng tôi</h4>
             <ul className="footer-links">
               <li><a href="#">Câu chuyện</a></li>
               <li><a href="#">Tuyển dụng</a></li>
@@ -164,7 +105,7 @@ export default function Footer() {
 
         <div className="footer-bottom">
           <p>© {year} <span>LUXE Fashion</span>. Tất cả quyền được bảo lưu.</p>
-          <p>Made with <span>♥</span> in Vietnam</p>
+          <p>Thiết kế tại Việt Nam</p>
         </div>
       </footer>
     </>
