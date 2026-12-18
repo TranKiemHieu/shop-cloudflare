@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { getCart, getCartTotal, clearCart, CartItem } from "@/lib/cart";
+import { getCart, getCartTotal, getShippingFee, clearCart, CartItem } from "@/lib/cart";
 import { ordersApi, formatPrice } from "@/lib/api";
 import Link from "next/link";
 
@@ -20,56 +19,63 @@ type FormData = {
 type FormErrors = Partial<FormData>;
 
 export default function CheckoutPage() {
-  const router = useRouter();
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[] | null>(null);
   const [form, setForm] = useState<FormData>({
     customer_name: "", email: "", phone: "", address: "", city: "", note: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState<number | null>(null);
+  /** Order number and the total the server charged. */
+  const [success, setSuccess] = useState<{ id: number; total: number } | null>(null);
 
   useEffect(() => { setCart(getCart()); }, []);
 
-  const total = getCartTotal(cart);
-  const shipping = total > 500000 ? 0 : 30000;
+  // Jump to the confirmation once it has rendered (smooth scrolling would be cut short by the layout change).
+  useEffect(() => {
+    if (success) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [success]);
+
+  // Shown as an estimate; the server decides the final prices and total.
+  const total = getCartTotal(cart ?? []);
+  const shipping = getShippingFee(total);
   const grandTotal = total + shipping;
 
-  const validate = (): boolean => {
+  const validate = (): FormErrors => {
     const e: FormErrors = {};
-    if (!form.customer_name.trim()) e.customer_name = "Vui lòng nhập họ tên";
-    if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = "Email không hợp lệ";
-    if (!form.phone.match(/^[0-9]{9,11}$/)) e.phone = "Số điện thoại không hợp lệ";
-    if (!form.address.trim()) e.address = "Vui lòng nhập địa chỉ";
-    if (!form.city) e.city = "Vui lòng chọn tỉnh/thành phố";
-    setErrors(e);
-    return Object.keys(e).length === 0;
+    if (!form.customer_name.trim()) e.customer_name = "Nhập họ tên người nhận.";
+    if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = "Email cần có dạng ten@vidu.com.";
+    if (!form.phone.replace(/\s/g, "").match(/^[0-9]{9,11}$/)) e.phone = "Số điện thoại gồm 9–11 chữ số.";
+    if (!form.address.trim()) e.address = "Nhập số nhà, tên đường, phường/xã.";
+    if (!form.city) e.city = "Chọn tỉnh/thành phố.";
+    return e;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate() || cart.length === 0) return;
+  const handleSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setSubmitError("");
+    const e = validate();
+    setErrors(e);
+    const firstInvalid = Object.keys(e)[0];
+    if (firstInvalid) {
+      document.getElementById(`f-${firstInvalid}`)?.focus();
+      return;
+    }
+    if (!cart || cart.length === 0) return;
     setLoading(true);
     try {
       const res = await ordersApi.create({
         ...form,
-        items: cart.map((i) => ({
-          product_id: i.product_id,
-          product_name: i.product_name,
-          quantity: i.quantity,
-          price: i.price,
-          size: i.size,
-        })),
+        phone: form.phone.replace(/\s/g, ""),
+        items: cart.map((i) => ({ product_id: i.product_id, quantity: i.quantity, size: i.size })),
       });
       if (res.success && res.data) {
         clearCart();
         window.dispatchEvent(new Event("cartUpdated"));
-        setSuccess(res.data.id);
+        setSuccess({ id: res.data.id, total: res.data.total });
       } else {
-        alert(res.error ?? "Có lỗi xảy ra, vui lòng thử lại.");
+        setSubmitError(res.error ?? "Cửa hàng chưa nhận được đơn. Bấm “Đặt hàng” lần nữa.");
       }
-    } catch {
-      alert("Không thể kết nối server. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -118,10 +124,10 @@ export default function CheckoutPage() {
               Đã đặt hàng
             </h2>
             <p style={{ color: "var(--text-secondary)", marginBottom: "8px" }}>
-              Mã đơn hàng: <strong style={{ color: "var(--gold)" }}>#{success}</strong>
+              Mã đơn hàng: <strong style={{ color: "var(--text-primary)" }}>#{success.id}</strong>
             </p>
             <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginBottom: "32px" }}>
-              Cảm ơn bạn đã mua hàng! Chúng tôi sẽ liên hệ xác nhận đơn hàng sớm nhất.
+              Cửa hàng sẽ gọi tới {form.phone} để xác nhận trước khi giao. Bạn trả {formatPrice(success.total)} tiền mặt khi nhận hàng.
             </p>
             <Link href="/products" className="btn btn-primary btn-full">
               Tiếp tục mua sắm
@@ -132,10 +138,15 @@ export default function CheckoutPage() {
     );
   }
 
+  if (cart === null) {
+    return <div className="container" style={{ padding: "48px 24px" }}><div className="skeleton" style={{ height: 420 }} /></div>;
+  }
+
   if (cart.length === 0) {
     return (
       <div style={{ textAlign: "center", padding: "120px 24px" }}>
-        <h2 style={{ fontFamily: "var(--font-display)", color: "var(--text-secondary)" }}>Giỏ hàng trống</h2>
+        <h2 style={{ fontFamily: "var(--font-display)" }}>Giỏ hàng đang trống</h2>
+        <p style={{ color: "var(--text-secondary)", marginTop: 8 }}>Thêm sản phẩm vào giỏ trước khi đặt hàng.</p>
         <Link href="/products" className="btn btn-primary" style={{ marginTop: "24px", display: "inline-flex" }}>
           Xem sản phẩm
         </Link>
@@ -271,8 +282,8 @@ export default function CheckoutPage() {
                 <h2>Thông tin giao hàng</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div className="form-group">
-                    <label className="form-label">Họ và tên *</label>
-                    <input
+                    <label className="form-label" htmlFor="f-customer_name">Họ và tên *</label>
+                    <input id="f-customer_name" aria-invalid={errors.customer_name ? true : undefined}
                       className={`form-input${errors.customer_name ? " error" : ""}`}
                       placeholder="Nguyễn Văn A"
                       value={form.customer_name}
@@ -284,8 +295,8 @@ export default function CheckoutPage() {
 
                   <div className="form-grid-2">
                     <div className="form-group">
-                      <label className="form-label">Email *</label>
-                      <input
+                      <label className="form-label" htmlFor="f-email">Email *</label>
+                      <input id="f-email" aria-invalid={errors.email ? true : undefined}
                         className="form-input"
                         type="email"
                         placeholder="email@example.com"
@@ -296,8 +307,8 @@ export default function CheckoutPage() {
                       {errors.email && <span className="form-error">{errors.email}</span>}
                     </div>
                     <div className="form-group">
-                      <label className="form-label">Số điện thoại *</label>
-                      <input
+                      <label className="form-label" htmlFor="f-phone">Số điện thoại *</label>
+                      <input id="f-phone" aria-invalid={errors.phone ? true : undefined}
                         className="form-input"
                         type="tel"
                         placeholder="0912345678"
@@ -310,8 +321,8 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Địa chỉ *</label>
-                    <input
+                    <label className="form-label" htmlFor="f-address">Địa chỉ *</label>
+                    <input id="f-address" aria-invalid={errors.address ? true : undefined}
                       className="form-input"
                       placeholder="Số nhà, tên đường, phường/xã, quận/huyện"
                       value={form.address}
@@ -322,8 +333,8 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Tỉnh / thành phố *</label>
-                    <select
+                    <label className="form-label" htmlFor="f-city">Tỉnh / thành phố *</label>
+                    <select id="f-city" aria-invalid={errors.city ? true : undefined}
                       className="form-input"
                       value={form.city}
                       onChange={(e) => setForm({ ...form, city: e.target.value })}
@@ -336,8 +347,8 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Ghi chú (tùy chọn)</label>
-                    <textarea
+                    <label className="form-label" htmlFor="f-note">Ghi chú (tùy chọn)</label>
+                    <textarea id="f-note"
                       className="form-input"
                       rows={3}
                       placeholder="Ghi chú cho đơn hàng (thời gian giao hàng, yêu cầu đặc biệt...)"
@@ -356,8 +367,8 @@ export default function CheckoutPage() {
                 {cart.map((item) => (
                   <div key={`${item.product_id}-${item.size}`} className="order-item">
                     <div className="order-item-img">
-                      {item.image_data
-                        ? <img src={item.image_data} alt={item.product_name} />
+                      {item.image_url
+                        ? <img src={item.image_url} alt={item.product_name} />
                         : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }} aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
                       }
                     </div>
@@ -386,6 +397,9 @@ export default function CheckoutPage() {
                   <span>Tổng cộng</span><span>{formatPrice(grandTotal)}</span>
                 </div>
 
+                {submitError && (
+                  <p className="notice notice-error" role="alert">{submitError}</p>
+                )}
                 <button type="submit" className="submit-btn" disabled={loading}>
                   {loading ? (
                     <><div className="loading-spinner" /> Đang xử lý...</>
@@ -395,7 +409,7 @@ export default function CheckoutPage() {
                 </button>
 
                 <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>
-                  Thanh toán khi nhận hàng (COD). Thông tin được bảo mật.
+                  Trả tiền mặt khi nhận hàng. Tổng tiền cuối cùng do cửa hàng xác nhận theo giá hiện tại.
                 </p>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { productsApi, Product, formatPrice, parseSizes, getDiscount } from "@/lib/api";
+import { productsApi, Product, formatPrice, getDiscount } from "@/lib/api";
 import { addToCart } from "@/lib/cart";
 import Link from "next/link";
 
@@ -24,31 +24,33 @@ function ProductDetailContent() {
     }
     productsApi.get(parseInt(id)).then((r) => {
       setProduct(r.data ?? null);
-      const sizes = parseSizes(r.data?.sizes ?? "[]");
+      const sizes = r.data?.sizes ?? [];
       if (sizes.length > 0) setSelectedSize(sizes[0]);
       setLoading(false);
     });
   }, [id]);
 
-  const handleAddToCart = () => {
-    if (!product) return;
-    const sizes = parseSizes(product.sizes);
+  /** Returns false when a size still has to be chosen. */
+  const handleAddToCart = (): boolean => {
+    if (!product) return false;
+    const sizes = product.sizes;
     if (sizes.length > 0 && !selectedSize) {
       setSizeError(true);
-      return;
+      return false;
     }
     setSizeError(false);
     addToCart({
       product_id: product.id,
       product_name: product.name,
       price: product.price,
-      image_data: product.image_data,
+      image_url: product.image_url,
       quantity,
       size: selectedSize,
     });
     window.dispatchEvent(new Event("cartUpdated"));
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
+    return true;
   };
 
   if (loading) {
@@ -79,7 +81,7 @@ function ProductDetailContent() {
     );
   }
 
-  const sizes = parseSizes(product.sizes);
+  const sizes = product.sizes;
   const discount = getDiscount(product.price, product.original_price);
 
   return (
@@ -277,7 +279,7 @@ function ProductDetailContent() {
           width: 8px; height: 8px;
           border-radius: 50%;
           background: var(--success);
-          
+
         }
         .stock-dot.low { background: var(--warning); }
         .stock-dot.out { background: var(--error); box-shadow: none; }
@@ -318,8 +320,8 @@ function ProductDetailContent() {
           <div className="detail-grid">
             {/* Image */}
             <div className="detail-image">
-              {product.image_data ? (
-                <img src={product.image_data} alt={product.name} />
+              {product.image_url ? (
+                <img src={product.image_url} alt={product.name} />
               ) : (
                 <div className="no-img-lg">
                   <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
@@ -329,7 +331,7 @@ function ProductDetailContent() {
                 </div>
               )}
               <div className="detail-img-badge">
-                {product.is_featured === 1 && <span className="badge badge-gold">Nổi bật</span>}
+                {product.is_featured && <span className="badge badge-gold">Nổi bật</span>}
                 {discount > 0 && <span className="badge badge-success">-{discount}%</span>}
               </div>
             </div>
@@ -420,7 +422,7 @@ function ProductDetailContent() {
                 </button>
                 <button
                   className="buy-now-btn"
-                  onClick={() => { handleAddToCart(); router.push("/checkout"); }}
+                  onClick={() => { if (handleAddToCart()) router.push("/checkout"); }}
                   disabled={product.stock === 0}
                 >
                   Mua ngay
@@ -429,7 +431,7 @@ function ProductDetailContent() {
 
               {/* Features */}
               <div className="feature-grid">
-                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Miễn phí giao hàng cho đơn trên 500.000₫</div>
+                <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Miễn phí giao hàng cho đơn từ 500.000₫</div>
                 <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Đổi trả 30 ngày</div>
                 <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Thanh toán khi nhận hàng</div>
                 <div className="feature-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Bảo hành chính hãng</div>

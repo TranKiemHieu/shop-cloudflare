@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { Env, Category, ApiResponse } from '../types';
+import { fail } from '../lib/http';
 
 const categories = new Hono<{ Bindings: Env }>();
 
@@ -11,7 +12,7 @@ categories.get('/', async (c) => {
       FROM categories c
       LEFT JOIN products p ON c.id = p.category_id
       GROUP BY c.id
-      ORDER BY c.name ASC
+      ORDER BY c.id ASC
     `).all<Category & { product_count: number }>();
 
     return c.json<ApiResponse<(Category & { product_count: number })[]>>({
@@ -23,7 +24,7 @@ categories.get('/', async (c) => {
   }
 });
 
-// GET /api/categories/:slug - Get products by category slug
+// GET /api/categories/:slug - Get one category (its products: /api/products?category=:slug)
 categories.get('/:slug', async (c) => {
   const slug = c.req.param('slug');
   try {

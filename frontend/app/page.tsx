@@ -135,7 +135,7 @@ export default function HomePage() {
           <figure className="hero-visual">
             <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80" alt="Người mẫu mặc trang phục trong bộ sưu tập mới" />
             <figcaption className="hero-caption">
-              <span>Miễn phí giao hàng cho đơn trên 500.000₫</span>
+              <span>Miễn phí giao hàng cho đơn từ 500.000₫</span>
               <span>Đổi trả trong 30 ngày</span>
             </figcaption>
           </figure>

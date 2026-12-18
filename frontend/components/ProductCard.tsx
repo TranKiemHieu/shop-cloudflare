@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Product, formatPrice, parseSizes, getDiscount } from "@/lib/api";
+import { Product, formatPrice, getDiscount } from "@/lib/api";
 import { addToCart, getCart, getCartCount } from "@/lib/cart";
 import { useState } from "react";
 
@@ -12,7 +12,7 @@ interface Props {
 
 export default function ProductCard({ product }: Props) {
   const [added, setAdded] = useState(false);
-  const sizes = parseSizes(product.sizes);
+  const sizes = product.sizes;
   const discount = getDiscount(product.price, product.original_price);
   const defaultSize = sizes[0] ?? "";
 
@@ -23,7 +23,7 @@ export default function ProductCard({ product }: Props) {
       product_id: product.id,
       product_name: product.name,
       price: product.price,
-      image_data: product.image_data,
+      image_url: product.image_url,
       quantity: 1,
       size: defaultSize,
     });
@@ -91,8 +91,8 @@ export default function ProductCard({ product }: Props) {
 
       <Link href={`/products/detail?id=${product.id}`} className="product-card">
         <div className="product-img-wrap">
-          {product.image_data ? (
-            <img src={product.image_data} alt={product.name} loading="lazy" />
+          {product.image_url ? (
+            <img src={product.image_url} alt={product.name} loading="lazy" />
           ) : (
             <div className="no-img-placeholder">
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
@@ -103,7 +103,7 @@ export default function ProductCard({ product }: Props) {
           )}
 
           <div className="product-badges">
-            {product.is_featured === 1 && (
+            {product.is_featured && (
               <span className="badge badge-gold">Nổi bật</span>
             )}
             {discount > 0 && (

@@ -25,8 +25,9 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body>
+        <a href="#main" className="skip-link">Bỏ qua tới nội dung</a>
         <Navbar />
-        <main style={{ minHeight: "100vh", paddingTop: "72px" }}>
+        <main id="main" style={{ minHeight: "100vh", paddingTop: "72px" }}>
           {children}
         </main>
         <Footer />

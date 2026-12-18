@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { getCart, removeFromCart, updateQuantity, getCartTotal, getCartCount, CartItem } from "@/lib/cart";
+import { getCart, removeFromCart, updateQuantity, getCartTotal, getCartCount, getShippingFee, FREE_SHIPPING_FROM, CartItem } from "@/lib/cart";
 import { formatPrice } from "@/lib/api";
 
 export default function CartPage() {
@@ -25,7 +25,7 @@ export default function CartPage() {
   };
 
   const total = getCartTotal(cart);
-  const shipping = total > 500000 ? 0 : 30000;
+  const shipping = getShippingFee(total);
   const grandTotal = total + shipping;
 
   return (
@@ -240,8 +240,8 @@ export default function CartPage() {
                 {cart.map((item) => (
                   <div key={`${item.product_id}-${item.size}`} className="cart-item">
                     <div className="cart-item-img">
-                      {item.image_data ? (
-                        <img src={item.image_data} alt={item.product_name} />
+                      {item.image_url ? (
+                        <img src={item.image_url} alt={item.product_name} />
                       ) : (
                         <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
                           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -291,7 +291,7 @@ export default function CartPage() {
                   <div className="free-shipping-note">Đơn hàng được miễn phí vận chuyển</div>
                 ) : (
                   <div className="free-shipping-note" style={{ color: "var(--text-secondary)", background: "var(--bg-secondary)", borderColor: "var(--border)" }}>
-                    Mua thêm {formatPrice(500000 - total)} để được miễn phí vận chuyển
+                    Mua thêm {formatPrice(FREE_SHIPPING_FROM - total)} để được miễn phí vận chuyển
                   </div>
                 )}
                 <div className="summary-row total">

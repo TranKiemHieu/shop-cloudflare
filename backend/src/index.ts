@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { Env } from './types';
+import { HttpError, fail } from './lib/http';
 import productsRouter from './routes/products';
 import categoriesRouter from './routes/categories';
 import ordersRouter from './routes/orders';
@@ -27,7 +28,8 @@ app.use(
 
       return null;
     },
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    exposeHeaders: ['Location'],
     allowHeaders: ['Content-Type', 'Authorization'],
     maxAge: 86400,
   })
@@ -50,14 +52,13 @@ app.route('/api/categories', categoriesRouter);
 app.route('/api/orders', ordersRouter);
 
 // ---- 404 Handler ----
-app.notFound((c) => {
-  return c.json({ success: false, error: `Route ${c.req.path} không tồn tại` }, 404);
-});
+app.notFound((c) => fail(c, 404, `Không có đường dẫn ${c.req.method} ${c.req.path}`));
 
 // ---- Error Handler ----
 app.onError((err, c) => {
+  if (err instanceof HttpError) return fail(c, err.status, err.message);
   console.error('[Error]', err);
-  return c.json({ success: false, error: 'Lỗi server nội bộ' }, 500);
+  return fail(c, 500, 'Lỗi máy chủ, thử lại sau ít phút');
 });
 
 export default app;
