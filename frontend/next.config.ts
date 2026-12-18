@@ -9,10 +9,6 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.cloudflare.com" },
     ],
   },
-  // Allow large base64 images in body
-  experimental: {
-    serverActions: { bodySizeLimit: "10mb" },
-  },
 };
 
 export default nextConfig;

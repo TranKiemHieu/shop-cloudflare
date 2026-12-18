@@ -15,7 +15,7 @@ cloudflare/
 │   │   │   └── orders.ts      # Đơn hàng
 │   │   └── types/index.ts     # TypeScript interfaces
 │   ├── schema.sql             # D1 schema + seed data (10 sản phẩm)
-│   └── wrangler.toml          # Cloudflare config
+│   └── wrangler.jsonc         # Worker config (API + frontend assets)
 └── frontend/          # Next.js App Router
     ├── app/
     │   ├── page.tsx           # Trang chủ (hero, categories, featured)
@@ -32,75 +32,56 @@ cloudflare/
         └── cart.ts            # Cart logic
 ```
 
+## 🧩 Kiến trúc deploy
+
+Frontend và backend chạy chung **một Cloudflare Worker** (cấu hình ở `backend/wrangler.jsonc`):
+
+- `/api/*` → Worker (Hono + D1)
+- Mọi đường dẫn khác → file tĩnh từ `frontend/out` (Next.js `output: "export"`)
+
+Vì chung domain nên frontend gọi API bằng đường dẫn tương đối (`/api/...`), không cần CORS hay `NEXT_PUBLIC_API_URL` khi deploy.
+
 ## 🚀 Chạy Local
 
-### 1. Backend
+```bash
+cd frontend && npm install
+cd ../backend && npm install
+
+# Tạo D1 database (cần đăng nhập Cloudflare, mỗi máy một lần)
+npx wrangler login
+npm run db:create
+# Copy database_id từ output, cập nhật vào wrangler.jsonc
+
+# Khởi tạo schema + seed data (local)
+npm run db:init
+```
+
+**Cách 1: chạy giống bản deploy** (build frontend rồi Worker phục vụ cả hai)
 
 ```bash
 cd backend
-npm install
-
-# Tạo D1 database (cần đăng nhập Cloudflare)
-npx wrangler login
-npm run db:create
-# Copy database_id từ output, cập nhật vào wrangler.toml
-
-# Khởi tạo schema + seed data
-npm run db:init
-
-# Chạy dev server
-npm run dev
-# API chạy tại: http://localhost:8787
+npm run preview
+# App + API tại: http://localhost:8787
 ```
 
-### 2. Frontend
+**Cách 2: sửa giao diện có hot reload** (2 terminal)
 
 ```bash
-cd frontend
-npm install
-
-# Chỉnh sửa .env.local nếu cần:
-# NEXT_PUBLIC_API_URL=http://localhost:8787
-
-npm run dev
-# App chạy tại: http://localhost:3000
+cd backend && npm run dev        # API tại http://localhost:8787
+cd frontend && npm run dev       # App tại http://localhost:3000, gọi API ở cổng 8787
 ```
 
 ## 📦 Deploy lên Cloudflare
 
-### Backend (Worker)
-
 ```bash
 cd backend
 
-# Đảm bảo đã login Cloudflare
-npx wrangler login
-
-# Tạo D1 database trên cloud (nếu chưa)
-npm run db:create
-
-# Cập nhật database_id trong wrangler.toml
-
-# Chạy schema trên remote
+# Chạy schema trên D1 remote (lần đầu)
 npm run db:init:remote
 
-# Deploy Worker
+# Build frontend + kiểm tra type + deploy Worker
 npm run deploy
-# → https://fashion-store-api.<subdomain>.workers.dev
-```
-
-### Frontend (Cloudflare Pages)
-
-```bash
-cd frontend
-
-# Cập nhật NEXT_PUBLIC_API_URL trong .env.production
-# với URL Worker đã deploy ở bước trên
-
-npm run build
-
-# Deploy qua Cloudflare Pages dashboard hoặc:
-npx wrangler pages deploy out
+# → https://shop-cloudflare.<subdomain>.workers.dev
 ```
 
 ## 🔌 API Endpoints
@@ -119,7 +100,7 @@ npx wrangler pages deploy out
 
 ## 🎨 Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), Vanilla CSS, Google Fonts
+- **Frontend**: Next.js 16 (App Router, static export), Vanilla CSS, Google Fonts
 - **Backend**: Cloudflare Workers, Hono v4, TypeScript
 - **Database**: Cloudflare D1 (SQLite)
 - **Styling**: Dark luxury theme, gold accents, glassmorphism

@@ -1,0 +1,30 @@
+// wrangler.jsonc: frontend (Next.js static export) + API (Hono) in one Worker
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shop-cloudflare",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Frontend: files from `next build` (output: "export") in ../frontend/out
+  "assets": {
+    "directory": "../frontend/out",
+    // next export already writes cart.html, admin.html, 404.html...
+    // so use its 404 page instead of SPA mode
+    "not_found_handling": "404-page",
+    // /api/* always goes to the Worker (Hono), never to a static file
+    "run_worker_first": ["/api/*"]
+  },
+
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fashion-store-db",
+      "database_id": "bd6b552a-2fd6-4f92-82bc-a21ec451321a"
+    }
+  ]
+}

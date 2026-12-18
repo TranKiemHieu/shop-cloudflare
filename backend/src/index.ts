@@ -34,7 +34,8 @@ app.use(
 );
 
 // ---- Health check ----
-app.get('/', (c) => {
+// "/" now serves the frontend (static assets), so the health check lives under /api
+app.get('/api/health', (c) => {
   return c.json({
     name: 'Fashion Store API',
     version: '1.0.0',

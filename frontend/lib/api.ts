@@ -2,7 +2,12 @@
 // API Client - communicates with Cloudflare Worker
 // ============================================
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8787";
+// Production: frontend and API are served by the same Worker, so call /api/... on
+// the same origin. `next dev` (port 3000) has no /api, so point it at `wrangler dev`.
+const API_BASE =
+  process.env.NODE_ENV === "development"
+    ? process.env.NEXT_PUBLIC_API_URL || "http://localhost:8787"
+    : "";
 
 export interface Category {
   id: number;

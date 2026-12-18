@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "wrangler dev --local",
-    "build": "tsc --noEmit",
-    "deploy": "wrangler deploy",
+    "build:frontend": "npm --prefix ../frontend run build",
+    "build": "tsc --noEmit && npm run build:frontend",
+    "preview": "npm run build && wrangler dev --local",
+    "deploy": "npm run build && wrangler deploy",
     "db:create": "wrangler d1 create fashion-store-db",
     "db:init": "wrangler d1 execute fashion-store-db --local --file=schema.sql",
     "db:init:remote": "wrangler d1 execute fashion-store-db --file=schema.sql",
@@ -18,6 +20,6 @@
     "@cloudflare/workers-types": "^4.20240524.0",
     "@types/node": "^26.0.1",
     "typescript": "^5.4.5",
-    "wrangler": "^3.60.0"
+    "wrangler": "^4.174.0"
   }
 }
